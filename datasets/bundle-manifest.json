@@ -116,6 +116,19 @@
         "assets-car": "liquid-glass-v1"
       },
       "notes": "VPN speed card reads speed.json; Run speed test now writes the speed-request trigger file. No dataset change."
+    },
+    {
+      "sequence": 10,
+      "version": "1.7.0",
+      "tag": "v1.7.0",
+      "folder": "10-v1.7.0",
+      "released": "2026-11-29",
+      "dataRevision": {
+        "wizard-fields": "public-v3",
+        "app-icon": "liquid-glass-v1",
+        "assets-car": "liquid-glass-v1"
+      },
+      "notes": "Optional REMOTE_WAN_IP_FILE, TARGET_ROUTED_VIA_VPN advisory, verify Gate 5 accepts 1.4.0+, sanitization CI. Continues the public 1.x line (not Universal 2.0)."
     }
   ]
 }

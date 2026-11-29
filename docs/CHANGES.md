@@ -1,8 +1,18 @@
 # Changes log (operator)
 
+## 2026-11-29 — Public release 1.7.0
+
+**What was done:** Versioned public **1.7.0** (changelog, bundle-manifest sequence 10, release notes). Continues the public 1.x line; Universal 2.0 is not the current Mac pkg. Tag `v1.7.0` + signed/notarized pkg via release workflow (or local fallback). Universal Latest badge moved off v2.0.0 onto the public-aligned 1.7.0 release.
+
+**Files changed:** `mac/CHANGELOG.md`, `datasets/bundle-manifest.json`, `docs/release-notes/v1.7.0.md`, `docs/README.md`, Universal `legacy/RELEASES.md`.
+
+**Verified by:** `bash scripts/check-sanitized.sh`; `gh release view v1.7.0`; Universal Latest no longer v2.0.0.
+
+**Rollback:** Delete `v1.7.0` release/tag only with explicit operator approval; restore Universal Latest to the prior release if needed.
+
 ## 2026-11-29 — Far-end WAN file + VPN-route advisory
 
-**What was done:** Mac `monitor.sh` optionally reads `REMOTE_WAN_IP_FILE` (data only) and adds advisory `TARGET_ROUTED_VIA_VPN` when the tunnel target is routed via another VPN on the Mac. App popover maps that advisory; Setup merge already preserves unknown keys. Public docs/diagrams/README updated with placeholders only. No-IP companion updater lives under private operator docs (`Private/docs/repo/companion/noip-updater/`), not the public GitHub tree. Proposed version **1.7.0** (not tagged).
+**What was done:** Mac `monitor.sh` optionally reads `REMOTE_WAN_IP_FILE` (data only) and adds advisory `TARGET_ROUTED_VIA_VPN` when the tunnel target is routed via another VPN on the Mac. App popover maps that advisory; Setup merge already preserves unknown keys. Public docs/diagrams/README updated with placeholders only. No-IP companion updater lives under private operator docs (`Private/docs/repo/companion/noip-updater/`), not the public GitHub tree. Shipped as **1.7.0**.
 
 **Files changed:** `mac/payload/opt/tunnel-monitor/monitor.sh`, `config.env.template`, `mac/app/.../StatusPresentation.swift`, Swift tests, `mac/tests/test-wan-file-route.sh`, `mac/CHANGELOG.md`, public `README.md` + docs/diagrams, `PLACEHOLDERS.md`, private companion + private doc indexes.
 

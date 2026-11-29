@@ -26,6 +26,7 @@ All examples use **placeholders**. Configure real values via [`PLACEHOLDERS.md`]
 | Document | Description |
 |----------|-------------|
 | **[tunnel-monitor/](tunnel-monitor/README.md)** | **Tunnel Monitor.app** — overview, architecture, setup (screenshots), usage, troubleshooting |
+| [release-notes/v1.7.0.md](release-notes/v1.7.0.md) | v1.7.0 release notes (WAN file + route advisory; public 1.x) |
 | [release-notes/v1.6.0.md](release-notes/v1.6.0.md) | v1.6.0 release notes (VPN speed card) |
 | [release-notes/v1.5.0.md](release-notes/v1.5.0.md) | v1.5.0 release notes (policy-route checker) |
 | [architecture.md](architecture.md) | Components, dedup, state machine, diagrams |

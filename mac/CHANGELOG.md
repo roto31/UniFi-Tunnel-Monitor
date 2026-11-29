@@ -11,6 +11,8 @@ Bundled data: [`datasets/bundle-manifest.json`](../datasets/bundle-manifest.json
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-11-29
+
 ### Fixed
 
 - `verify-1.4.0.sh` Gate 5 accepts Tunnel Monitor 1.4.0 or newer, so a later installed app is not reported as a failed 1.4.0 install.
@@ -29,10 +31,15 @@ Bundled data: [`datasets/bundle-manifest.json`](../datasets/bundle-manifest.json
 ### Docs
 
 - [Usage guide](../docs/tunnel-monitor/04-usage-guide.md#menu-bar-popover) — new healthy-popover screenshot showing the spoke policy route card and the full Actions grid.
+- [Release notes](../docs/release-notes/v1.7.0.md).
 
 ### Build/CI
 
 - `scripts/check-sanitized.sh` and the **Sanitization check** workflow fail on personal mailboxes, dynamic-DNS hostnames and public IPv4 addresses outside documentation ranges. Exact exceptions live in `.sanitize-allowlist`. `verify-1.4.0.sh` Gate 10 now calls the same script.
+
+### Data
+
+- No dataset change: `wizard-fields` stays `public-v3`. Bundle manifest sequence 10.
 
 ## [1.6.0] - 2026-10-09
 
