@@ -1,5 +1,27 @@
 # Changes log (operator)
 
+## 2026-11-29 — Public release 1.7.0
+
+**What was done:** Versioned public **1.7.0** (changelog, bundle-manifest sequence 10, release notes). Continues the public 1.x line; Universal 2.0 is not the current Mac pkg. Tag `v1.7.0` + signed/notarized pkg via release workflow (or local fallback). Universal Latest badge moved off v2.0.0 onto the public-aligned 1.7.0 release.
+
+**Files changed:** `mac/CHANGELOG.md`, `datasets/bundle-manifest.json`, `docs/release-notes/v1.7.0.md`, `docs/README.md`, Universal `legacy/RELEASES.md`.
+
+**Verified by:** `bash scripts/check-sanitized.sh`; `gh release view v1.7.0`; Universal Latest no longer v2.0.0.
+
+**Rollback:** Delete `v1.7.0` release/tag only with explicit operator approval; restore Universal Latest to the prior release if needed.
+
+## 2026-11-29 — Far-end WAN file + VPN-route advisory
+
+**What was done:** Mac `monitor.sh` optionally reads `REMOTE_WAN_IP_FILE` (data only) and adds advisory `TARGET_ROUTED_VIA_VPN` when the tunnel target is routed via another VPN on the Mac. App popover maps that advisory; Setup merge already preserves unknown keys. Public docs/diagrams/README updated with placeholders only. No-IP companion updater lives under private operator docs (`Private/docs/repo/companion/noip-updater/`), not the public GitHub tree. Shipped as **1.7.0**.
+
+**Files changed:** `mac/payload/opt/tunnel-monitor/monitor.sh`, `config.env.template`, `mac/app/.../StatusPresentation.swift`, Swift tests, `mac/tests/test-wan-file-route.sh`, `mac/CHANGELOG.md`, public `README.md` + docs/diagrams, `PLACEHOLDERS.md`, private companion + private doc indexes.
+
+**Commands run:** `/bin/bash -n` on monitor.sh; `bash mac/tests/test-wan-file-route.sh`; `swift test`; `zsh -n` on private companion; `bash scripts/check-sanitized.sh`; `VERSION=1.7.0 bash build/build-app.sh` (as available).
+
+**Verified by:** unit gates for WAN file + route advisory; Swift advisory/unknown decode + ConfigEnvWriter merge; sanitize check. Live companion install / Site Manager API / pkg reinstall not run in this session.
+
+**Rollback:** Revert the Mac payload + app sources; remove `REMOTE_WAN_IP_FILE` lines from operator `config.env` if undesired. Private companion: `zsh noip-mac.zsh remove`.
+
 ## 2026-10-10 — Public repository sanitization
 
 **What was done:** Removed site-identifying text from the installer welcome page, the WAN Guard User-Agent and an old verify gate. Added a sanitization check script, an allowlist and a CI workflow. Repository and wiki history were rewritten to replace earlier site-specific values, and the 1.0.0–1.5.0 installer packages were removed from Releases (notes kept).
@@ -11,6 +33,18 @@
 **Verified by:** the sanitization check passing on every branch and tag, and a full-history scan returning no site-specific values.
 
 **Rollback:** Mirror backups exist on the operator Mac. Pushing a mirror backup back with `git push --mirror` restores the old history; deleted packages can be re-uploaded from the local asset backup.
+
+## 2026-10-09 — VPN speed card 1.6.0
+
+**What was done:** The status menu shows the last VPN speed result from `/opt/tunnel-monitor/speed.json` (down, up, RTT, time, method, stale marker after 12 h). **Run speed test now** writes the trigger file `/opt/tunnel-monitor/speed-request`; no admin rights. Speed data is loaded separately and never affects the traffic light, load error, diagnosis, email or widget. The card is hidden unless a speed check is installed.
+
+**Files changed:** `mac/app/TunnelMonitor/Sources/TunnelMonitor/SpeedSnapshot.swift` (new), `MonitorState.swift`, `StatusContentView.swift`, `Tests/SpeedSnapshotTests.swift` (new), `Tests/Fixtures/speed-1.6.0.json` (new), `mac/CHANGELOG.md`, `datasets/bundle-manifest.json`, `docs/release-notes/v1.6.0.md`, `docs/README.md`, `docs/tunnel-monitor/04-usage-guide.md`.
+
+**Commands run:** `swift test` (9 tests); `swift build`.
+
+**Verified by:** unit tests for valid, missing-field, malformed and stale speed files, an unchanged `state.json` decode/presentation/widget with any speed file, and a trigger write that never creates the file. Not yet checked in the running menu bar app against a real speed check.
+
+**Rollback:** Reinstall the 1.5.0 app. The speed files are ignored by older versions.
 
 ## 2026-10-08 — Spoke policy checker 1.5.0
 

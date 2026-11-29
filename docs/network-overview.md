@@ -10,10 +10,14 @@ Illustrative layout for a **local hub** + **remote spoke** deployment. Replace p
 flowchart TB
     subgraph LOCAL["Local site"]
         MAC["LAN client<br/>192.0.2.10<br/>(Mac monitor)"]
+        UPD["Optional external<br/>WAN IP updater"]
+        IPF[("REMOTE_WAN_IP_FILE")]
         LAN_L["LAN 192.0.2.0/24"]
         GW_L["UniFi gateway<br/>LAN 192.0.2.1<br/>(local hub)"]
         WAN_P["Primary WAN<br/>public IP"]
         WAN_B["Backup WAN<br/>optional CGNAT"]
+        UPD --> IPF
+        IPF -.-> MAC
         MAC --- LAN_L --- GW_L
         GW_L --- WAN_P
         GW_L --- WAN_B
@@ -40,7 +44,7 @@ flowchart TB
 | Local gateway LAN | `192.0.2.1` | `ROUTER_HOST` (Mac SSH) |
 | Mac on local LAN | `192.0.2.10` | (not in config) |
 | Remote LAN gateway | `198.51.100.1` | `REMOTE_LAN_IP` |
-| Remote public IP | `198.51.100.50` | `REMOTE_WAN_IP` |
+| Remote public IP | `198.51.100.50` | `REMOTE_WAN_IP` (or override via `REMOTE_WAN_IP_FILE`) |
 | Remote DDNS | `remote.example.com` | `REMOTE_DDNS` |
 | Local hub DDNS (dual WAN) | `hub.example.com` | `WAN_GUARD_HOSTNAME` |
 

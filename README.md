@@ -1,42 +1,41 @@
-# Tunnel Monitor — Two-Sided Site-to-Site VPN Health Watcher
+# Tunnel Monitor — Now With 40% More “Is the VPN Actually Up?”
 
-A pair of lightweight, dependency-light monitors for a **site-to-site IPsec VPN**
-between two UniFi sites. One side runs on a **UniFi gateway** (UDM / UDR / UDR7
-Linux+systemd), the other runs on a **Mac on the local LAN** (macOS launchd +
-SwiftBar). Together they give you:
+**Gently used. Fully sanitized. Only one careful previous owner (a home lab that
+absolutely did not enjoy false DDNS drift at 2 a.m.).**
 
-- **Two independent vantage points** — router-side detects "is the SA up?";
-  LAN-side detects "can a real client reach the other site over the tunnel?"
-- **Email alerts** via authenticated SMTP submission (works with any provider
-  that supports STARTTLS on 587; tested with iCloud).
-- **Native macOS banner alerts** in addition to email (Mac side only).
-- **Tunnel Monitor.app** — native macOS menu bar GUI (reads `state.json`, setup
-  wizard, operator actions). See [`docs/tunnel-monitor/`](docs/tunnel-monitor/README.md).
-- **A SwiftBar menu-bar status indicator** (optional) that reads the same state file
-  (Mac side only).
-- **De-duplicated alerting** — when the router has already alerted, the Mac
-  suppresses its email but still updates the menu bar (and vice-versa is not
-  needed, because the router is the primary).
-- **Optional self-healing** on the UniFi gateway — bounded `ip link` /
-  `ipsec` recovery before a DOWN email. Off by default. See
-  [docs/self-healing.md](docs/self-healing.md).
-- **Optional spoke policy-route check** (Mac, off by default). After the tunnel
-  ping succeeds, the menu shows whether a configured source prefix is
-  policy-routed through the VPN. **Install Checker** puts the writer on the
-  spoke. Advisories are menu and banner only — they do not send email or
-  change `diagnosis`. See [mac/CHANGELOG.md](mac/CHANGELOG.md).
+If your site-to-site VPN has ever sworn it was fine while a laptop on the LAN
+couldn’t reach the other house — congratulations, you’re the target market.
+This repo is the **new-and-improved** two-sided watcher: a UniFi gateway
+monitor plus a Mac LaunchDaemon + menu-bar app that argue productively about
+reality, then email you only when they mean it.
 
-> ⚠️ **This is a sanitized public release.** Every IP, hostname, email
-> address, and identifier in the configs and scripts has been replaced with
-> a clearly-labeled placeholder. See [`PLACEHOLDERS.md`](PLACEHOLDERS.md) for
-> the full list of values you must supply before deploying.
+### What’s under the hood (this week’s lot)
+
+- **Two independent vantage points** — router asks “is the SA up?”; Mac asks
+  “can a real client still reach the far LAN?”
+- **Fresh paint: dynamic far-end WAN** — optional `REMOTE_WAN_IP_FILE` so an
+  *external* DDNS updater can feed the current public IP. Static
+  `REMOTE_WAN_IP` remains the fallback. The monitor **only reads** that file;
+  it never runs your updater for you.
+- **New advisory: “check this Mac’s VPN”** — if the tunnel target is routed
+  via `utun` / `ipsec` / `ppp` on the Mac, you get `TARGET_ROUTED_VIA_VPN`
+  (banner + menu). Diagnosis and email precedence stay unchanged — we just
+  stop gaslighting you when a third-party VPN stole the default route.
+- **Email + native banners**, optional SwiftBar, optional self-heal on the
+  gateway, optional spoke policy-route card. Dedup so you don’t get a
+  matching set of DOWN emails from both sides.
+
+> ⚠️ **Sanitized public release.** Every IP, hostname, mailbox, and site name
+> is a placeholder. See [`PLACEHOLDERS.md`](PLACEHOLDERS.md). Companion DDNS
+> updaters (No-IP + cloud APIs, etc.) live in **private operator docs**, not
+> this tree — keep secrets and real hostnames out of GitHub.
 
 ---
 
 ## Repository layout
 
 ```
-├── README.md                # this file
+├── README.md                # this file (yes, the salesman bit is intentional)
 ├── PLACEHOLDERS.md          # every placeholder + what to set it to
 ├── LICENSE                  # MIT
 ├── docs/
@@ -78,8 +77,9 @@ each side is fully self-contained.
 flowchart LR
     subgraph LOCAL["Local site (where the Mac lives)"]
         MAC["Mac (LAN client)<br/>monitor.sh (launchd, 5 min)"]
-        SWIFTBAR["SwiftBar plugin<br/>(reads state.json, 30 s)"]
+        APP["Tunnel Monitor.app<br/>(reads state.json)"]
         ROUTER_LOCAL["UniFi gateway<br/>monitor.sh (systemd, 5 min)"]
+        UPDATER["Optional external<br/>WAN IP updater"]
     end
 
     subgraph REMOTE["Remote site"]
@@ -88,12 +88,16 @@ flowchart LR
 
     SMTP["SMTP provider<br/>(iCloud / Gmail / etc.)"]
     NC["macOS Notification Center"]
+    IPFILE["REMOTE_WAN_IP_FILE<br/>(current-ip, data only)"]
 
+    UPDATER -- "write public IPv4" --> IPFILE
+    MAC -- "read if set" --> IPFILE
     MAC -- "ping REMOTE_LAN_IP (over tunnel)" --> REMOTE_GW
     MAC -- "ssh ROUTER_HOST<br/>cat /data/tunnel-monitor/state" --> ROUTER_LOCAL
     MAC -- "curl smtp://..." --> SMTP
     MAC -- "launchctl asuser → osascript" --> NC
-    MAC -- "write state.json" --> SWIFTBAR
+    MAC -- "write state.json" --> APP
+    MAC -. "advisory if route via utun/ipsec/ppp" .-> NC
 
     ROUTER_LOCAL -- "ping REMOTE_LAN_IP (over tunnel)" --> REMOTE_GW
     ROUTER_LOCAL -- "curl smtp://..." --> SMTP
@@ -119,11 +123,13 @@ diagrams (data flow, state machine, dedup decision tree, topology).
 | Ping the remote LAN gateway over tunnel  | ✅                  | ✅        |
 | Ping the remote public IP                | ✅                  | ✅        |
 | DDNS drift detection                     | ✅                  | ✅        |
+| Optional `REMOTE_WAN_IP_FILE` override   | ❌                  | ✅        |
+| VPN-route advisory on this Mac           | ❌                  | ✅        |
 | IPsec SA status check (`ipsec statusall`)| ✅                  | ❌        |
 | strongSwan log capture in email          | ✅                  | ❌        |
 | LAN-client perspective (catches "router OK but client can't route") | ❌ | ✅ |
 | macOS banner notifications               | ❌                  | ✅        |
-| SwiftBar menu-bar status                 | ❌                  | ✅        |
+| SwiftBar / Tunnel Monitor.app            | ❌                  | ✅        |
 | SSH-based dedup of router-side alerts    | n/a                | ✅        |
 | Self-heal IPsec (`heal.sh` ladder)       | ✅                  | ❌        |
 

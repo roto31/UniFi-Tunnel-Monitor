@@ -158,6 +158,13 @@ value means.
 - `REMOTE_LAN_IP`, `REMOTE_WAN_IP`, `REMOTE_DDNS`
 - `ROUTER_HOST`, `ROUTER_USER` (if you want dedup with the router side)
 
+**Optional (advanced):**
+
+| Var | Default | Notes |
+|-----|---------|-------|
+| `REMOTE_WAN_IP_FILE` | unset | Absolute path to a one-line public IPv4 from an external updater. Data only (never sourced). |
+| `REMOTE_WAN_IP_MAX_MIN` | `15` | Max age (minutes) before falling back to `REMOTE_WAN_IP`. |
+
 **Useful tuning:**
 
 | Var                 | Default  | Notes                                              |
@@ -285,6 +292,13 @@ the SwiftBar dropdown.
 | `ROUTER_UNREACHABLE`   | Tunnel down AND Mac can't SSH the router                 | Walk to the router; reboot if frozen                  |
 | `DISAGREEMENT`         | Router says UP but Mac sees DOWN — Mac-side path issue   | `ping ROUTER_HOST`; restart networking; check VLAN    |
 | `OUR_INTERNET_DOWN`    | Mac's own internet is down                               | No alert sent. Wait for our internet to recover       |
+
+**Advisories (UI / banner only — not diagnoses):**
+
+| Advisory | What it means | What to do |
+|----------|---------------|------------|
+| `TARGET_ROUTED_VIA_VPN` | Far LAN is routed via `ipsec*` / `utun*` / `ppp*` on this Mac | Pause or split-tunnel the third-party VPN; diagnosis unchanged |
+| Spoke / WAN stale codes | See [troubleshooting advisories](../docs/tunnel-monitor/05-troubleshooting.md#advisories-ui-only) | |
 
 ---
 

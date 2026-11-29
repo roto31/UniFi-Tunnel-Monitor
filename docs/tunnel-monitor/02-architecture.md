@@ -64,19 +64,46 @@ sequenceDiagram
   participant App as Tunnel Monitor.app
 
   LD->>M: every 300s
+  M->>M: load config; optional REMOTE_WAN_IP_FILE override
   M->>M: ping REMOTE_LAN_IP REMOTE_WAN_IP 1.1.1.1
   M->>M: dig REMOTE_DDNS compare REMOTE_WAN_IP
   M->>M: SSH read gateway dedup state
+  M->>M: build_advisories + check_target_route
   M->>M: compute_diagnosis
   M->>S: atomic write .tmp then mv
   alt failures >= FAILURE_THRESHOLD and alert_state was UP
     M->>E: alert email unless dedup suppresses
     M->>N: banner Tunnel DOWN
   end
+  opt TARGET_ROUTED_VIA_VPN and first occurrence
+    M->>N: banner Check this Mac's VPN
+  end
   loop every 5 to 30s
     App->>S: read JSON
     App->>App: StatusPresentation traffic light
   end
+```
+
+### Optional WAN file + VPN-route advisory
+
+```mermaid
+flowchart TD
+  load[load_config] --> file{REMOTE_WAN_IP_FILE set?}
+  file -->|no| static[use REMOTE_WAN_IP]
+  file -->|yes| valid{file regular, fresh, public IPv4?}
+  valid -->|yes| override[REMOTE_WAN_IP = file contents]
+  valid -->|no| fallback[keep REMOTE_WAN_IP + warn]
+  static --> checks[health checks]
+  override --> checks
+  fallback --> checks
+  checks --> tunnel{tunnel ping OK?}
+  tunnel -->|yes| clear[clear route.advisory]
+  tunnel -->|no| iface{route interface ipsec/utun/ppp?}
+  iface -->|yes| adv[append TARGET_ROUTED_VIA_VPN<br/>one banner]
+  iface -->|no| noadv[clear route.advisory]
+  clear --> diag[diagnose — unchanged by advisory]
+  adv --> diag
+  noadv --> diag
 ```
 
 ---
@@ -170,7 +197,7 @@ sequenceDiagram
 | `udr7_dedup` or `router_dedup` | `reachable`, `state` (e.g. `0:UP`), `checked_at` |
 | `spoke_policy` | `enabled`, `reachable`, `state` (`0:UP`, `N:DOWN`, or null), `label`, `checked_at` |
 | `remote_wan_observed` | Public IPv4 seen from the spoke, when the spoke SSH read succeeds |
-| `advisories` | UI-only codes. Empty when the spoke feature is off. Never emailed. |
+| `advisories` | UI-only codes (spoke policy, WAN stale, `TARGET_ROUTED_VIA_VPN`, …). Never emailed. Never change `diagnosis`. |
 
 The app decoder accepts either `udr7_dedup` or `router_dedup` for sanitized vs private deployments.
 
@@ -180,8 +207,8 @@ The app decoder accepts either `udr7_dedup` or `router_dedup` for sanitized vs p
 
 | UI | Condition (simplified) |
 |----|-------------------------|
-| Green | `diagnosis` HEALTHY and no spoke advisories |
-| Yellow | Spoke advisory while `diagnosis` is still HEALTHY, or failures while `alert_state` is UP |
+| Green | `diagnosis` HEALTHY and no advisories |
+| Yellow | Any advisory while `diagnosis` is still HEALTHY, or failures while `alert_state` is UP |
 | Red | `alert_state` DOWN |
 
 Poll interval is **not** the daemon interval. Settings only control how often the app re-reads `state.json` (5, 15, or 30 seconds).

@@ -11,6 +11,17 @@ Bundled data: [`datasets/bundle-manifest.json`](../datasets/bundle-manifest.json
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-11-29
+
+### Fixed
+
+- `verify-1.4.0.sh` Gate 5 accepts Tunnel Monitor 1.4.0 or newer, so a later installed app is not reported as a failed 1.4.0 install.
+
+### Added
+
+- Optional `REMOTE_WAN_IP_FILE` supplies the remote public IP from an external updater, falling back to `REMOTE_WAN_IP`. See the [config template](payload/opt/tunnel-monitor/config.env.template) and [setup / installation](../docs/tunnel-monitor/03-setup-installation.md#optional-remote-wan-ip-file).
+- Advisory `TARGET_ROUTED_VIA_VPN` and one banner when the tunnel check fails and the Mac routes the target through another VPN. See [troubleshooting](../docs/tunnel-monitor/05-troubleshooting.md#advisories-ui-only) and [architecture](../docs/tunnel-monitor/02-architecture.md).
+
 ### Security
 
 - Installer welcome screen no longer names a specific site pair; it now describes a generic hub ↔ spoke VPN. Takes effect in the next built installer.
@@ -20,10 +31,34 @@ Bundled data: [`datasets/bundle-manifest.json`](../datasets/bundle-manifest.json
 ### Docs
 
 - [Usage guide](../docs/tunnel-monitor/04-usage-guide.md#menu-bar-popover) — new healthy-popover screenshot showing the spoke policy route card and the full Actions grid.
+- [Release notes](../docs/release-notes/v1.7.0.md).
 
 ### Build/CI
 
 - `scripts/check-sanitized.sh` and the **Sanitization check** workflow fail on personal mailboxes, dynamic-DNS hostnames and public IPv4 addresses outside documentation ranges. Exact exceptions live in `.sanitize-allowlist`. `verify-1.4.0.sh` Gate 10 now calls the same script.
+
+### Data
+
+- No dataset change: `wizard-fields` stays `public-v3`. Bundle manifest sequence 10.
+
+## [1.6.0] - 2026-10-09
+
+### Added
+
+- **VPN speed** card in the status menu: down, up, RTT, time, method, and a `(older than 12 h)` marker. Reads `/opt/tunnel-monitor/speed.json`; shown only when an optional speed check is installed. See [Usage guide](../docs/tunnel-monitor/04-usage-guide.md#vpn-speed-160).
+- **Run speed test now** writes `/opt/tunnel-monitor/speed-request` (no admin rights) and shows **Test requested…** until the result changes. Says the speed check is not installed when the file is missing or not writable.
+
+### Changed
+
+- Speed data is loaded separately from `state.json`: it never sets the load error, never changes the traffic light, and never changes the widget snapshot.
+
+### Docs
+
+- [Usage guide](../docs/tunnel-monitor/04-usage-guide.md) — VPN speed card. [Release notes](../docs/release-notes/v1.6.0.md).
+
+### Data
+
+- No dataset change: `wizard-fields` stays `public-v3`. Bundle manifest sequence 9.
 
 ## [1.5.0] - 2026-10-08
 
