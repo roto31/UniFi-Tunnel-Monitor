@@ -123,6 +123,49 @@ load_config() {
     SPOKE_KEY="${SPOKE_KEY:-/opt/tunnel-monitor/.ssh/id_ed25519}"
     SPOKE_POLICY_STATE_PATH="${SPOKE_POLICY_STATE_PATH:-/data/tunnel-monitor/policy-state}"
     SPOKE_POLICY_LABEL="${SPOKE_POLICY_LABEL:-Spoke policy route}"
+    apply_wan_file
+}
+
+# -----------------------------------------------------------------------------
+# Remote WAN override file and VPN-route advisory
+# -----------------------------------------------------------------------------
+
+# Optional REMOTE_WAN_IP_FILE holds the remote public IP, written by an external
+# updater. Read as data only (never sourced). Falls back to REMOTE_WAN_IP.
+apply_wan_file() {
+    local f="${REMOTE_WAN_IP_FILE:-}" max="${REMOTE_WAN_IP_MAX_MIN:-15}" ip=""
+    [[ -n "${f}" ]] || return 0
+    if [[ -f "${f}" && ! -L "${f}" && -n "$(find "${f}" -mmin "-${max}" 2>/dev/null)" ]]; then
+        ip="$(head -n 1 "${f}" 2>/dev/null | tr -d '[:space:]')"
+    fi
+    local o='(25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])'
+    local re="^(${o}\.){3}${o}$"
+    local private='^(0\.|10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.)'
+    if [[ "${ip}" =~ ${re} ]] && ! [[ "${ip}" =~ ${private} ]]; then
+        REMOTE_WAN_IP="${ip}"
+    else
+        log_warn "REMOTE_WAN_IP_FILE missing, old or invalid; using REMOTE_WAN_IP from config"
+    fi
+}
+
+# Advisory only: never changes the diagnosis. One banner per occurrence.
+check_target_route() {
+    local flag="${SCRIPT_DIR}/route.advisory" ifc=""
+    if [[ "${OK_TUNNEL}" == "true" ]]; then
+        rm -f "${flag}"
+        return 0
+    fi
+    ifc="$(route -n get "${REMOTE_LAN_IP}" 2>/dev/null | awk '/interface:/ {print $2}')"
+    case "${ifc}" in
+        ipsec*|utun*|ppp*) ;;
+        *) rm -f "${flag}"; return 0 ;;
+    esac
+    append_advisory "TARGET_ROUTED_VIA_VPN"
+    log_warn "tunnel target is routed via ${ifc}; a VPN on this Mac may be blocking it"
+    if [[ ! -f "${flag}" ]]; then
+        "${NOTIFY_BIN}" "🟡 Check this Mac's VPN" "Tunnel target is routed via ${ifc}." "${NOTIFY_SOUND_DOWN}" || true
+        : > "${flag}"
+    fi
 }
 
 # -----------------------------------------------------------------------------
@@ -335,6 +378,7 @@ advisory_phrase() {
         SPOKE_POLICY_DEGRADED) printf '%s' "${SPOKE_POLICY_LABEL} is recovering." ;;
         REMOTE_WAN_IP_STALE)  printf '%s' "Observed WAN ${SPOKE_WAN_OBSERVED} differs from REMOTE_WAN_IP." ;;
         REMOTE_DDNS_STALE)    printf '%s' "Observed WAN ${SPOKE_WAN_OBSERVED} differs from the DDNS record." ;;
+        TARGET_ROUTED_VIA_VPN) printf '%s' "Tunnel target is routed through another VPN on this Mac." ;;
         *)                    printf '%s' "$1" ;;
     esac
 }
@@ -754,6 +798,7 @@ cmd_check() {
     read_router_state
     read_spoke_state
     build_advisories
+    check_target_route
 
     local diagnosis; diagnosis="$(diagnose)"
 

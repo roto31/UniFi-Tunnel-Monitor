@@ -76,8 +76,31 @@ Open via **Setup…** in the menu bar popover, or automatically on first launch 
 | Key | Label | Notes |
 |-----|-------|-------|
 | `REMOTE_LAN_IP` | Remote LAN gateway | Pinged **over the tunnel** |
-| `REMOTE_WAN_IP` | Remote public IP (expected) | Pinged on the internet |
+| `REMOTE_WAN_IP` | Remote public IP (expected) | Pinged on the internet; fallback when the optional IP file is unused |
 | `REMOTE_DDNS` | DDNS hostname | Must resolve to `REMOTE_WAN_IP` when healthy |
+
+### Optional remote WAN IP file
+
+<a id="optional-remote-wan-ip-file"></a>
+
+When the far site’s ISP changes the public address often, point the Mac monitor
+at a **data file** written by your own DDNS updater (not shipped in this public
+repo):
+
+| Key | Default | Notes |
+|-----|---------|-------|
+| `REMOTE_WAN_IP_FILE` | unset | Absolute path to a one-line public IPv4. Symlinks, missing, stale, private, or CGNAT → keep `REMOTE_WAN_IP` and log a warning. Never sourced. |
+| `REMOTE_WAN_IP_MAX_MIN` | `15` | Max age in minutes for the file to count as fresh |
+
+The LaunchDaemon runs as **root**, so use an expanded absolute path (not
+`$HOME`). Setup → Save **merges** into `config.env` and keeps these keys if you
+add them by hand.
+
+```bash
+# Example only — path and updater are yours
+REMOTE_WAN_IP_FILE="/Users/REPLACE_WITH_MAC_USERNAME/Library/Application Support/your-updater/current-ip"
+# REMOTE_WAN_IP_MAX_MIN=15
+```
 
 ### Gateway SSH (dedup)
 

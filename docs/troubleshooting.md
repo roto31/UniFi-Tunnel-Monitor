@@ -300,15 +300,16 @@ Your monitor compares `REMOTE_DDNS` to `REMOTE_WAN_IP`. If the hostname resolves
 1. Get the remote site's current public IP (modem status page or whatismyip.com **at the remote site**).
 2. Log into your DDNS provider. Update the **A record** for `REMOTE_DDNS`.
 3. Wait ~5 minutes. Run `tunnel-check` on Mac and gateway.
+4. On the Mac, prefer optional `REMOTE_WAN_IP_FILE` (absolute path to a one-line public IPv4 from your own updater) so the expected WAN tracks the far site. Keep static `REMOTE_WAN_IP` as fallback.
 
 ### Advanced
 
 ```bash
 dig +short REMOTE_DDNS @1.1.1.1
-# Compare to REMOTE_WAN_IP in config.env
+# Compare to REMOTE_WAN_IP in config.env (or the IP file override)
 ```
 
-Update `REMOTE_WAN_IP` in **both** config files if you intentionally changed the expected IP.
+Update `REMOTE_WAN_IP` in **both** config files if you intentionally changed the expected IP and are **not** using `REMOTE_WAN_IP_FILE`.
 
 **Local hub DDNS (WAN Guard):** If **your** hostname (what remote dials) shows a **private** address (`10.x`, `192.168.x`, `172.16–31.x`), see [Dual WAN](#dual-wan-and-wan-guard).
 
@@ -578,9 +579,12 @@ flowchart TD
     H -- yes --> J{Gateway state 0:UP<br/>but Mac ping fail?}
     J -- yes --> K[DISAGREEMENT]
     J -- no --> L[TUNNEL_DOWN<br/>fix VPN layer]
+    L --> M{route to REMOTE_LAN_IP<br/>via utun/ipsec/ppp?}
+    M -- yes --> N[Advisory TARGET_ROUTED_VIA_VPN<br/>check Mac VPN — diagnosis unchanged]
+    M -- no --> O[True path/VPN failure]
 ```
 
-Dedup details: [architecture.md](architecture.md) §3.
+Dedup details: [architecture.md](architecture.md) §3. Also see [tunnel-monitor advisories](tunnel-monitor/05-troubleshooting.md#advisories-ui-only).
 
 ---
 

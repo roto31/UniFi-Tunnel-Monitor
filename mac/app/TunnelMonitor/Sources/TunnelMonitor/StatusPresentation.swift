@@ -186,6 +186,9 @@ struct StatusPresentation: Equatable {
             case "REMOTE_DDNS_STALE":
                 message = "Remote WAN observed \(observed) does not match DDNS — update No-IP"
                 severity = .yellow
+            case "TARGET_ROUTED_VIA_VPN":
+                message = "Tunnel target is routed through another VPN on this Mac."
+                severity = .yellow
             default:
                 message = code
                 severity = .yellow

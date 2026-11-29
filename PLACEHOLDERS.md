@@ -16,6 +16,9 @@ live in identifiers and paths.
 | `REPLACE_WITH_REMOTE_LAN_GATEWAY_IP`     | LAN gateway IP at your remote site, reachable over the tunnel | `192.168.10.1`                                 |
 | `REPLACE_WITH_REMOTE_PUBLIC_IP`          | Static / expected public IP of your remote site             | `203.0.113.42`                                   |
 | `REPLACE_WITH_REMOTE_DDNS_HOSTNAME`      | DDNS hostname pointing at your remote site's public IP      | `remote-site.example-ddns.com`                   |
+| `REMOTE_WAN_IP_FILE` (optional key)      | Absolute path to a one-line public IPv4 from **your** updater | `/Users/you/Library/Application Support/your-updater/current-ip` |
+| `REMOTE_WAN_IP_MAX_MIN` (optional key)   | Max age in minutes for that file (default `15`)             | `15`                                             |
+| `REPLACE_WITH_MAC_USERNAME`              | macOS account name when documenting absolute Application Support paths | `you` |
 | `REPLACE_WITH_SMTP_SERVER`               | SMTP submission hostname                                    | `smtp.mail.me.com` (iCloud), `smtp.gmail.com`    |
 | `REPLACE_WITH_SMTP_PORT`                 | SMTP submission port (STARTTLS)                             | `587`                                            |
 | `REPLACE_WITH_SMTP_USERNAME`             | Full email used to authenticate                             | `you@icloud.com`                                 |

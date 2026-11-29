@@ -1,5 +1,17 @@
 # Changes log (operator)
 
+## 2026-11-29 — Far-end WAN file + VPN-route advisory
+
+**What was done:** Mac `monitor.sh` optionally reads `REMOTE_WAN_IP_FILE` (data only) and adds advisory `TARGET_ROUTED_VIA_VPN` when the tunnel target is routed via another VPN on the Mac. App popover maps that advisory; Setup merge already preserves unknown keys. Public docs/diagrams/README updated with placeholders only. No-IP companion updater lives under private operator docs (`Private/docs/repo/companion/noip-updater/`), not the public GitHub tree. Proposed version **1.7.0** (not tagged).
+
+**Files changed:** `mac/payload/opt/tunnel-monitor/monitor.sh`, `config.env.template`, `mac/app/.../StatusPresentation.swift`, Swift tests, `mac/tests/test-wan-file-route.sh`, `mac/CHANGELOG.md`, public `README.md` + docs/diagrams, `PLACEHOLDERS.md`, private companion + private doc indexes.
+
+**Commands run:** `/bin/bash -n` on monitor.sh; `bash mac/tests/test-wan-file-route.sh`; `swift test`; `zsh -n` on private companion; `bash scripts/check-sanitized.sh`; `VERSION=1.7.0 bash build/build-app.sh` (as available).
+
+**Verified by:** unit gates for WAN file + route advisory; Swift advisory/unknown decode + ConfigEnvWriter merge; sanitize check. Live companion install / Site Manager API / pkg reinstall not run in this session.
+
+**Rollback:** Revert the Mac payload + app sources; remove `REMOTE_WAN_IP_FILE` lines from operator `config.env` if undesired. Private companion: `zsh noip-mac.zsh remove`.
+
 ## 2026-10-10 — Public repository sanitization
 
 **What was done:** Removed site-identifying text from the installer welcome page, the WAN Guard User-Agent and an old verify gate. Added a sanitization check script, an allowlist and a CI workflow. Repository and wiki history were rewritten to replace earlier site-specific values, and the 1.0.0–1.5.0 installer packages were removed from Releases (notes kept).

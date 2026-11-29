@@ -50,6 +50,8 @@ Replace **Local hub** / **Remote spoke** with your site names in UniFi and in yo
 - Site-to-site VPN configured (IPsec or OpenVPN).
 - You know the **remote LAN gateway IP** (ping target over tunnel).
 - You know the **remote public IP** or maintain **DDNS** for drift detection.
+  On the Mac, optional `REMOTE_WAN_IP_FILE` lets an external updater supply the
+  current far-end public IP (absolute path; monitor is read-only on that file).
 
 ### Gateway monitor
 
@@ -75,10 +77,14 @@ Replace **Local hub** / **Remote spoke** with your site names in UniFi and in yo
 flowchart TD
     A[1. Establish VPN<br/>IPsec or OpenVPN] --> B[2. Install gateway monitor<br/>unifi/install.sh]
     B --> C[3. Install Mac monitor<br/>mac/install.sh]
-    C --> D{Dual WAN + DDNS<br/>dial-in VPN?}
-    D -- yes --> E[4. WAN Guard<br/>unifi/wan-guard/]
-    D -- no --> F[5. Verify tunnel-check]
-    E --> F
+    C --> D{Far-end public IP<br/>changes often?}
+    D -- yes --> D2[3b. External updater writes<br/>REMOTE_WAN_IP_FILE]
+    D -- no --> E0[static REMOTE_WAN_IP]
+    D2 --> E{Dual WAN + DDNS<br/>dial-in VPN?}
+    E0 --> E
+    E -- yes --> F[4. WAN Guard<br/>unifi/wan-guard/]
+    E -- no --> G[5. Verify tunnel-check]
+    F --> G
 ```
 
 Detail: [implementation-guide.md](implementation-guide.md).

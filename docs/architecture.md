@@ -119,12 +119,14 @@ sequenceDiagram
 
     LAUNCHD->>MAC: invoke (StartInterval=300)
     MAC->>MAC: load config.env
+    MAC->>MAC: optional REMOTE_WAN_IP_FILE → override REMOTE_WAN_IP
     MAC->>MAC: ping REMOTE_LAN_IP / WAN / 1.1.1.1
     MAC->>MAC: dig REMOTE_DDNS @1.1.1.1
     MAC->>SSH: read router state
     SSH->>GW: ssh -i KEY USER@HOST 'cat /data/tunnel-monitor/state'
     GW-->>SSH: "N:UP" or "N:DOWN"
     SSH-->>MAC: same (or non-zero on failure)
+    MAC->>MAC: advisories + check_target_route (VPN-route advisory)
     MAC->>MAC: diagnose() — apply decision tree
     alt threshold crossed && router said DOWN
         MAC->>NC: banner (DOWN)
@@ -137,6 +139,9 @@ sequenceDiagram
         MAC->>SMTP: send recovery email
     else still counting
         Note over MAC: log only, no alert
+    end
+    opt TARGET_ROUTED_VIA_VPN first occurrence
+        MAC->>NC: banner (Check this Mac's VPN)
     end
     MAC->>FS: atomic write state.json
     MAC-->>LAUNCHD: exit 0 (always)

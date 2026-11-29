@@ -40,6 +40,28 @@ Human labels in the GUI come from the same codes (e.g. **DDNS DRIFT — fix No-I
 
 ---
 
+## Advisories (UI only)
+
+<a id="advisories-ui-only"></a>
+
+Advisories never change `diagnosis` and never send email. Unknown codes still
+decode in the app (yellow + raw string).
+
+| Code | Meaning | Operator action |
+|------|---------|-----------------|
+| `SPOKE_UNREACHABLE` | Spoke SSH failed while tunnel up | Spoke SSH Test / authorize key |
+| `SPOKE_POLICY_MISSING` | Policy-state file not installed | Install Checker |
+| `SPOKE_POLICY_DOWN` | Spoke policy route broken | Fix spoke policy routing |
+| `SPOKE_POLICY_DEGRADED` | Spoke recovering | Wait for `0:UP` |
+| `REMOTE_WAN_IP_STALE` | Spoke observed WAN ≠ `REMOTE_WAN_IP` | Update expected IP / DDNS |
+| `REMOTE_DDNS_STALE` | Spoke observed WAN ≠ DDNS | Update DDNS record |
+| `TARGET_ROUTED_VIA_VPN` | Tunnel target routed via `ipsec*` / `utun*` / `ppp*` on **this Mac** | Disconnect or exclude the far LAN from the third-party VPN; one banner per occurrence (`route.advisory`) |
+
+False “tunnel down” with a healthy gateway often means a consumer VPN on the Mac
+captured the default route. Check `route -n get REMOTE_LAN_IP`.
+
+---
+
 ## Email not sent but banner appeared
 
 - **Dedup:** Gateway monitor already in DOWN state — email suppressed, banner still fires.

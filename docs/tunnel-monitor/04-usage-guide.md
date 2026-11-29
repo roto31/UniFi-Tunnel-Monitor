@@ -166,7 +166,7 @@ tail -20 /opt/tunnel-monitor/monitor.log
 
 ### After changing No-IP or remote WAN IP
 
-1. Update `REMOTE_WAN_IP` and `REMOTE_DDNS` in Configuration or `config.env`.
+1. Update `REMOTE_WAN_IP` and `REMOTE_DDNS` in Configuration or `config.env` (or keep `REMOTE_WAN_IP_FILE` fresh from your external updater).
 2. **Force Check** from the app.
 3. Verify DNS row green in popover.
 

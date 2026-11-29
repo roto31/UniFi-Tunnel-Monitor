@@ -10,7 +10,7 @@ Step-by-step replication for UniFi site-to-site VPN monitoring. Uses **placehold
 |------|------------|------------|
 | Local gateway LAN IP | e.g. `192.0.2.1` | `ROUTER_HOST` (Mac) |
 | Remote LAN gateway | e.g. `198.51.100.1` | `REMOTE_LAN_IP` |
-| Remote public IP | e.g. `198.51.100.50` | `REMOTE_WAN_IP` |
+| Remote public IP | e.g. `198.51.100.50` | `REMOTE_WAN_IP` (optional `REMOTE_WAN_IP_FILE` override) |
 | Remote DDNS hostname | e.g. `remote.example.com` | `REMOTE_DDNS` |
 | Alert email | your address | `ALERT_TO` |
 | SMTP credentials | app password | `SMTP_*` |

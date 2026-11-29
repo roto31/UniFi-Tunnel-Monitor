@@ -5,7 +5,11 @@
 
 set -u
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [[ -n "${TM_VERIFY_ROOT:-}" ]]; then
+    ROOT="${TM_VERIFY_ROOT}"
+else
+    ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+fi
 APP="/Applications/Tunnel Monitor.app"
 INSTALL_DIR="/opt/tunnel-monitor"
 LABEL="com.ruter.tunnel-monitor"
@@ -140,9 +144,11 @@ if [[ ! -d "${APP}" ]]; then
     fail_gate "Gate 5 app version" "Copy build/dist/Tunnel Monitor.app to /Applications/Tunnel Monitor.app"
 fi
 ver="$(defaults read "${APP}/Contents/Info" CFBundleShortVersionString 2>/dev/null || echo "")"
-if [[ "${ver}" != "1.4.0" ]]; then
-    echo "version=${ver}"
-    fail_gate "Gate 5 app version" "Rebuild with VERSION=1.4.0 bash build/build-app.sh and replace /Applications/Tunnel Monitor.app"
+echo "version=${ver}"
+# 1.5.0 and later include the 1.4.0 spoke card. Do not downgrade a newer app.
+lowest="$(printf '%s\n%s\n' "1.4.0" "${ver}" | sort -V | head -1)"
+if [[ "${lowest}" != "1.4.0" || -z "${ver}" ]]; then
+    fail_gate "Gate 5 app version" "Install Tunnel Monitor 1.4.0 or newer. Do not replace a newer app with 1.4.0."
 fi
 if ! codesign --verify --deep --strict "${APP}" 2>/tmp/tm-codesign.txt; then
     cat /tmp/tm-codesign.txt

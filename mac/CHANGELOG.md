@@ -11,6 +11,15 @@ Bundled data: [`datasets/bundle-manifest.json`](../datasets/bundle-manifest.json
 
 ## [Unreleased]
 
+### Fixed
+
+- `verify-1.4.0.sh` Gate 5 accepts Tunnel Monitor 1.4.0 or newer, so a later installed app is not reported as a failed 1.4.0 install.
+
+### Added
+
+- Optional `REMOTE_WAN_IP_FILE` supplies the remote public IP from an external updater, falling back to `REMOTE_WAN_IP`. See the [config template](payload/opt/tunnel-monitor/config.env.template) and [setup / installation](../docs/tunnel-monitor/03-setup-installation.md#optional-remote-wan-ip-file).
+- Advisory `TARGET_ROUTED_VIA_VPN` and one banner when the tunnel check fails and the Mac routes the target through another VPN. See [troubleshooting](../docs/tunnel-monitor/05-troubleshooting.md#advisories-ui-only) and [architecture](../docs/tunnel-monitor/02-architecture.md).
+
 ### Security
 
 - Installer welcome screen no longer names a specific site pair; it now describes a generic hub ↔ spoke VPN. Takes effect in the next built installer.

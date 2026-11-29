@@ -1,0 +1,73 @@
+---
+description: Constraints for the tunnel-monitor Mac Studio build
+globs: ["**/*.sh", "**/*.plist", "**/*.md", "**/*.json"]
+alwaysApply: true
+---
+
+# Project Rules — tunnel-monitor (Mac edition)
+
+## Scope guard
+
+This project produces ONE thing: a macOS-native LaunchDaemon + SwiftBar plugin + CLI for monitoring a specific site-to-site IPsec VPN. Do not expand scope. Do not generalize to "any tunnel" or "any VPN." Do not add a web UI, a database, telemetry, or analytics.
+
+## Bash conventions
+
+- Top of every script: `#!/bin/bash` then `set -euo pipefail` (unless explicitly noted otherwise in the spec)
+- All variable expansions quoted: `"${VAR}"`, never `$VAR`
+- Use `[[ ]]` for conditionals, not `[ ]`
+- Functions named `snake_case`, variables `UPPER_SNAKE_CASE` for globals / config, `lower_snake_case` for locals
+- Errors to stderr with `ERROR:` prefix; warnings to stderr with `WARN:` prefix
+- Exit codes meaningful: 0 success, 1 runtime failure, 2 config error, 3 missing dependency
+
+## Failure handling
+
+- Every external command (curl, ssh, dig, ping, jq, osascript) gets a failure check
+- monitor.sh ALWAYS exits 0 to keep launchd happy; internal failures are logged to monitor.log
+- state.json writes are atomic: write to `.tmp`, then `mv`
+- Banner notifications wrapped in `timeout 5` to prevent hangs
+
+## File permissions
+
+| Path | Mode | Owner |
+|---|---|---|
+| `/opt/tunnel-monitor/` | 0755 | root:wheel |
+| `/opt/tunnel-monitor/*.sh` | 0755 | root:wheel |
+| `/opt/tunnel-monitor/send-email.sh` | 0750 | root:wheel |
+| `/opt/tunnel-monitor/ssh-udr7-state.sh` | 0750 | root:wheel |
+| `/opt/tunnel-monitor/config.env` | 0600 | root:wheel |
+| `/opt/tunnel-monitor/.ssh/` | 0700 | root:wheel |
+| `/opt/tunnel-monitor/.ssh/id_ed25519` | 0600 | root:wheel |
+| `/opt/tunnel-monitor/state.json` | 0644 | root:wheel |
+| `/Library/LaunchDaemons/com.ruter.tunnel-monitor.plist` | 0644 | root:wheel |
+
+## What you must NEVER do
+
+- Never store the SMTP password outside `config.env`
+- Never log the SMTP password (audit any `set -x` paths)
+- Never use AppleScript `display dialog` (use `display notification` only)
+- Never poll faster than 30s
+- Never write to `~/` from the root daemon directly (use `launchctl asuser`)
+- Never assume Homebrew packages other than `jq` are installed; check before use
+- Never break idempotency on re-runs of install.sh
+- Never destroy `config.env` or `state.json` without explicit operator confirmation
+- Never reimplement the UDR7 monitor — this is COMPLEMENTARY
+
+## Apple HIG alignment
+
+- Notification titles are short, declarative: "Tunnel DOWN" not "the tunnel appears to be experiencing issues"
+- Notification bodies are one sentence with the actionable diagnosis
+- SwiftBar menu titles use minimal emoji + brief text, never long sentences
+- Menu bar status colors follow traffic-light convention: green/yellow/red/grey
+
+## Code review checklist (apply before declaring done)
+
+1. Does every script have `--help`?
+2. Does install.sh handle re-runs without breaking?
+3. Does uninstall.sh handle partial installs gracefully?
+4. Are all state.json writes atomic?
+5. Does the banner notification work from a root daemon (via `launchctl asuser`)?
+6. Does the SwiftBar plugin gracefully handle missing state.json?
+7. Does the README's "Alert response runbook" cover every diagnosis value?
+8. Does verify.sh pass on a clean install?
+9. Are SSH keys generated only when missing?
+10. Does the dedup logic correctly handle UDR7 unreachable + tunnel down (Mac alerts) vs UDR7 reachable but says UP + Mac says DOWN (Mac alerts with DISAGREEMENT note)?

@@ -5,6 +5,9 @@ config/release.local.env
 *.swp
 *.tmp
 
+# Private companion updaters — never publish (secrets / site-specific)
+companion/
+
 # Swift Package Manager build artifacts
 mac/app/TunnelMonitor/.build/
 mac/app/TunnelMonitor/.swiftpm/
