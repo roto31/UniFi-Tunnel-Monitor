@@ -12,9 +12,9 @@ You deserve something that keeps its eyes on you. Two somethings, really: one on
 *Adults-only fiction. Everyone in it is a grown-up and there by choice. The documentation is accurate.*
 
 > ⚠️ **Sanitized public release.** Every IP, hostname, mailbox, and site name
-> is a placeholder. See [`PLACEHOLDERS.md`](PLACEHOLDERS.md). Companion DDNS
-> updaters (No-IP + cloud APIs, etc.) live in **private operator docs**, not
-> this tree — keep secrets and real hostnames out of GitHub.
+> is a placeholder. See [`PLACEHOLDERS.md`](PLACEHOLDERS.md). An optional
+> [No-IP far-end updater](mac/noip-updater/README.md) is published here; keys
+> stay on your Mac only — never commit them or real hostnames.
 
 ---
 

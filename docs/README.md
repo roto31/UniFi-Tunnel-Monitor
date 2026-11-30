@@ -4,7 +4,7 @@ Guides for UniFi users replicating **two-sided VPN health monitoring**, **OpenVP
 
 Highlights in the current unreleased line: optional `REMOTE_WAN_IP_FILE` (external updater feeds the far public IP) and `TARGET_ROUTED_VIA_VPN` (Mac third-party VPN stole the route). See [setup](tunnel-monitor/03-setup-installation.md#optional-remote-wan-ip-file) and [advisories](tunnel-monitor/05-troubleshooting.md#advisories-ui-only).
 
-All examples use **placeholders**. Configure real values via [`PLACEHOLDERS.md`](../PLACEHOLDERS.md). Companion DDNS updaters are **not** published here.
+All examples use **placeholders**. Configure real values via [`PLACEHOLDERS.md`](../PLACEHOLDERS.md). Optional [No-IP far-end updater](../mac/noip-updater/README.md) (keys stay on your Mac).
 
 ---
 
