@@ -84,8 +84,9 @@ Open via **Setup…** in the menu bar popover, or automatically on first launch 
 <a id="optional-remote-wan-ip-file"></a>
 
 When the far site’s ISP changes the public address often, point the Mac monitor
-at a **data file** written by your own DDNS updater (not shipped in this public
-repo):
+at a **data file** written by a DDNS updater. This repo ships an optional
+[No-IP far-end updater](../../mac/noip-updater/README.md) that writes
+`current-ip` for this purpose:
 
 | Key | Default | Notes |
 |-----|---------|-------|
@@ -97,8 +98,8 @@ The LaunchDaemon runs as **root**, so use an expanded absolute path (not
 add them by hand.
 
 ```bash
-# Example only — path and updater are yours
-REMOTE_WAN_IP_FILE="/Users/REPLACE_WITH_MAC_USERNAME/Library/Application Support/your-updater/current-ip"
+# Example path when using mac/noip-updater
+REMOTE_WAN_IP_FILE="/Users/REPLACE_WITH_MAC_USERNAME/Library/Application Support/noip-farend/current-ip"
 # REMOTE_WAN_IP_MAX_MIN=15
 ```
 

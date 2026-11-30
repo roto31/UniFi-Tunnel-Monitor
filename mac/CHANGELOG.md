@@ -11,6 +11,10 @@ Bundled data: [`datasets/bundle-manifest.json`](../datasets/bundle-manifest.json
 
 ## [Unreleased]
 
+### Docs
+
+- Published optional [No-IP far-end updater](noip-updater/README.md) under `mac/noip-updater/` (keys stay on the Mac). Linked from [setup / installation](../docs/tunnel-monitor/03-setup-installation.md#optional-remote-wan-ip-file) and the [docs index](../docs/README.md).
+
 ## [1.7.0] - 2026-11-29
 
 ### Fixed

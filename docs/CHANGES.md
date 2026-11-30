@@ -1,5 +1,18 @@
 # Changes log (operator)
 
+## 2026-11-29 — Publish No-IP far-end updater
+
+**What was done:** Published the optional No-IP far-end updater under `mac/noip-updater/` (script + README). Reversed prior “not published / private operator docs only” wording in `README.md` and `docs/README.md`. Linked from setup (`optional-remote-wan-ip-file`). Appended Unreleased docs note in `mac/CHANGELOG.md`. Operator copy filed in private repo `UniFi-Tunnel-Monitor-Private`. Wiki deferred until PRs merge.
+
+**Files changed:** `mac/noip-updater/noip-mac.zsh`, `mac/noip-updater/README.md`, `README.md`, `docs/README.md`, `docs/tunnel-monitor/03-setup-installation.md`, `mac/CHANGELOG.md`, `docs/CHANGES.md`.
+
+**Commands run:** `zsh -n mac/noip-updater/noip-mac.zsh`; `bash scripts/check-sanitized.sh`; `git check-ignore` (new files not ignored); staged-diff vs private config (zero matches).
+
+**Verified by:** syntax + sanitize gates; relative links resolve; public/private scripts identical by SHA-256.
+
+**Rollback:** Revert the PR; restore prior “not published” wording if needed. Operators already installed keep local LaunchAgent files until `zsh noip-mac.zsh remove`.
+
+
 ## 2026-11-29 — Public release 1.7.0
 
 **What was done:** Versioned public **1.7.0** (changelog, bundle-manifest sequence 10, release notes). Continues the public 1.x line; Universal 2.0 is not the current Mac pkg. Tag `v1.7.0` + signed/notarized pkg via release workflow (or local fallback). Universal Latest badge moved off v2.0.0 onto the public-aligned 1.7.0 release.
