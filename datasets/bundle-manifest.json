@@ -142,6 +142,19 @@
         "assets-car": "liquid-glass-v1"
       },
       "notes": "Pkg ships optional No-IP far-end updater under /opt/tunnel-monitor/noip-updater/; interactive install only. Release notes link wiki + docs."
+    },
+    {
+      "sequence": 12,
+      "version": "1.9.0",
+      "tag": "v1.9.0",
+      "folder": "12-v1.9.0",
+      "released": "2026-11-30",
+      "dataRevision": {
+        "wizard-fields": "public-v4-guided",
+        "app-icon": "liquid-glass-v1",
+        "assets-car": "liquid-glass-v1"
+      },
+      "notes": "Guided setup popovers/links, No-IP pane + --non-interactive stdin, walkthrough.sh in pkg and install scripts."
     }
   ]
 }

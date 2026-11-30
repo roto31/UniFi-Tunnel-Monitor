@@ -21,6 +21,46 @@ SPOKE_HOST="${SPOKE_HOST:-${SPOKE_GATEWAY_LAN_IP:-}}"
 SPOKE_USER="${SPOKE_SSH_USER:-root}"
 SPOKE_SSH_KEY="${SPOKE_SSH_KEY:-}"
 PUBLIC_UNIFI_SRC="${PUBLIC_UNIFI_SRC:-}"
+DEPLOY_ARGS=("$@")
+
+show_help() {
+    cat <<'EOF'
+deploy-from-hub.sh — copy unifi/ monitor to a spoke gateway over SSH
+
+USAGE
+    export PUBLIC_UNIFI_SRC="/path/to/UniFi-Tunnel-Monitor/unifi"
+    export SPOKE_GATEWAY_LAN_IP="…"
+    bash deploy-from-hub.sh
+    bash deploy-from-hub.sh --no-prompt
+    bash deploy-from-hub.sh --help
+
+On a TTY, prompts for SPOKE_GATEWAY_LAN_IP when unset.
+EOF
+}
+
+if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
+    show_help
+    exit 0
+fi
+
+WALKTHROUGH_LIB="${SCRIPT_DIR}/../../scripts/lib/walkthrough.sh"
+if [[ -z "${SPOKE_HOST}" && -f "${WALKTHROUGH_LIB}" ]]; then
+    # shellcheck source=../../scripts/lib/walkthrough.sh
+    source "${WALKTHROUGH_LIB}"
+    if walkthrough_should_prompt "${DEPLOY_ARGS[@]+"${DEPLOY_ARGS[@]}"}"; then
+        walkthrough_reset_pairs
+        walkthrough_header "${SCRIPT_DIR}/deploy-from-hub.sh" \
+            "https://github.com/roto31/UniFi-Tunnel-Monitor/blob/main/PLACEHOLDERS.md"
+        walkthrough_ask SPOKE_GATEWAY_LAN_IP "Spoke gateway LAN IP" \
+            "LAN IP of the spoke UniFi gateway, reachable through the tunnel." \
+            "https://github.com/roto31/UniFi-Tunnel-Monitor/blob/main/PLACEHOLDERS.md" ""
+        for pair in "${WALKTHROUGH_PAIRS[@]}"; do
+            if [[ "${pair}" == SPOKE_GATEWAY_LAN_IP=* ]]; then
+                SPOKE_HOST="${pair#SPOKE_GATEWAY_LAN_IP=}"
+            fi
+        done
+    fi
+fi
 
 if [[ -z "${SPOKE_HOST}" ]]; then
     echo "ERROR: Set SPOKE_GATEWAY_LAN_IP (or SPOKE_HOST) to the spoke gateway LAN IP." >&2

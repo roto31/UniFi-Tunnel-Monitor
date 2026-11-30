@@ -14,6 +14,27 @@
 
 set -euo pipefail
 
+DEPLOY_ARGS=("$@")
+
+show_help() {
+    cat <<'EOF'
+deploy-from-remote.sh — install Mac tunnel monitor on a spoke-site Mac
+
+USAGE
+    export PUBLIC_MAC_SRC="/path/to/UniFi-Tunnel-Monitor/mac"
+    sudo bash deploy-from-remote.sh
+    sudo bash deploy-from-remote.sh --no-prompt
+    bash deploy-from-remote.sh --help
+
+mac/install.sh performs the guided config walkthrough on a TTY.
+EOF
+}
+
+if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
+    show_help
+    exit 0
+fi
+
 if [[ "$(id -u)" -ne 0 ]]; then
     echo "ERROR: Run as root: sudo bash $0" >&2
     exit 2
@@ -34,12 +55,23 @@ fi
 
 echo "==> Running mac/install.sh"
 cd "${PUBLIC_MAC_SRC}"
-bash install.sh
+bash install.sh "${DEPLOY_ARGS[@]+"${DEPLOY_ARGS[@]}"}"
 
 TARGET="/opt/tunnel-monitor/config.env"
 if [[ ! -f "${TARGET}" ]] || grep -q 'REPLACE_WITH_' "${TARGET}" 2>/dev/null; then
     install -m 0600 "${SCRIPT_DIR}/config.env.template" "${TARGET}"
-    echo "==> Installed spoke config.env.template (edit SMTP_PASSWORD)"
+    echo "==> Installed spoke config.env.template"
+    WALKTHROUGH_LIB="${SCRIPT_DIR}/../../scripts/lib/walkthrough.sh"
+    if [[ -f "${WALKTHROUGH_LIB}" ]]; then
+        # shellcheck source=../../scripts/lib/walkthrough.sh
+        source "${WALKTHROUGH_LIB}"
+        if walkthrough_should_prompt "${DEPLOY_ARGS[@]+"${DEPLOY_ARGS[@]}"}" \
+            && walkthrough_config_needs_fill "${TARGET}"; then
+            walkthrough_fill_common_monitor "${TARGET}" "${TARGET}" \
+                "https://github.com/roto31/UniFi-Tunnel-Monitor/blob/main/PLACEHOLDERS.md"
+            chmod 0600 "${TARGET}"
+        fi
+    fi
 fi
 
 if [[ -f /opt/tunnel-monitor/.ssh/id_ed25519.pub ]]; then

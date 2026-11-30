@@ -20,12 +20,21 @@ struct AppWindowOpener: View {
                 openSetup()
                 shell.clearSetupWizardRequest()
             }
+            .onChange(of: shell.openNoIPSetupRequest) { _, requested in
+                guard requested else { return }
+                openNoIP()
+                shell.clearNoIPSetupRequest()
+            }
     }
 
     private func flushPendingRequests() {
         if shell.openSetupWizardRequest {
             openSetup()
             shell.clearSetupWizardRequest()
+        }
+        if shell.openNoIPSetupRequest {
+            openNoIP()
+            shell.clearNoIPSetupRequest()
         }
         if shell.openDashboardRequest {
             openDashboard()
@@ -42,6 +51,12 @@ struct AppWindowOpener: View {
     private func openSetup() {
         activateApp()
         openWindow(id: "setup")
+        orderFrontSoon()
+    }
+
+    private func openNoIP() {
+        activateApp()
+        openWindow(id: "noip-setup")
         orderFrontSoon()
     }
 

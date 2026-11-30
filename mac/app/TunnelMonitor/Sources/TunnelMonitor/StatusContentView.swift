@@ -333,6 +333,10 @@ struct StatusContentView: View {
                     Label("Setup…", systemImage: "gearshape")
                 }
                 .tmGlassActionButton()
+                Button(action: openNoIP) {
+                    Label("No-IP…", systemImage: "network")
+                }
+                .tmGlassActionButton()
                 Button { runAction { Actions.checkNow() } } label: {
                     Label("Force Check", systemImage: "arrow.clockwise")
                 }
@@ -341,10 +345,13 @@ struct StatusContentView: View {
                     Label("Test Notify", systemImage: "bell.badge")
                 }
                 .tmGlassActionButton()
+            }
+            HStack(spacing: 8) {
                 Button { runAction { Actions.testEmail() } } label: {
                     Label("Test Email", systemImage: "envelope")
                 }
                 .tmGlassActionButton()
+                Spacer(minLength: 0)
             }
             HStack(spacing: 8) {
                 Button { runAction { Actions.tailLog() } } label: {
@@ -411,7 +418,11 @@ struct StatusContentView: View {
     }
 
     private func openSetup() {
-        shell?.requestSetupWizard()
+        shell?.requestSetupWizard(guided: false)
+    }
+
+    private func openNoIP() {
+        shell?.requestNoIPSetup()
     }
 
     private func runAction(_ block: @escaping @Sendable () -> String) {

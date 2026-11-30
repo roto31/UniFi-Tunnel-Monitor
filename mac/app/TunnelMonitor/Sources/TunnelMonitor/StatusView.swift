@@ -21,7 +21,7 @@ struct DashboardView: View {
         .onAppear {
             if !SetupWizardState.hasCompleted {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                    shell.requestSetupWizard()
+                    shell.requestSetupWizard(guided: false)
                 }
             }
         }

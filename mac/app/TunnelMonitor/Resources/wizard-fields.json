@@ -2,159 +2,295 @@
   "sections": [
     {
       "title": "SMTP",
+      "group": "monitor",
+      "script": "/opt/tunnel-monitor/config.env",
+      "docsURL": "https://github.com/roto31/UniFi-Tunnel-Monitor/blob/main/docs/tunnel-monitor/03-setup-installation.md",
+      "links": [
+        {
+          "title": "Setup guide",
+          "url": "https://github.com/roto31/UniFi-Tunnel-Monitor/blob/main/docs/tunnel-monitor/03-setup-installation.md"
+        },
+        {
+          "title": "Placeholders",
+          "url": "https://github.com/roto31/UniFi-Tunnel-Monitor/blob/main/PLACEHOLDERS.md"
+        },
+        {
+          "title": "GitHub README",
+          "url": "https://github.com/roto31/UniFi-Tunnel-Monitor"
+        }
+      ],
       "fields": [
         {
           "key": "SMTP_SERVER",
           "label": "SMTP server",
           "secure": false,
           "default": "REPLACE_WITH_SMTP_SERVER",
-          "help": "See PLACEHOLDERS.md — e.g. smtp.mail.me.com or smtp.gmail.com"
+          "help": "e.g. smtp.mail.me.com or smtp.gmail.com",
+          "info": "Hostname of your mail provider’s SMTP submission server (STARTTLS). iCloud uses smtp.mail.me.com; Gmail uses smtp.gmail.com; Fastmail uses smtp.fastmail.com.",
+          "links": [
+            {
+              "title": "Placeholders — SMTP",
+              "url": "https://github.com/roto31/UniFi-Tunnel-Monitor/blob/main/PLACEHOLDERS.md"
+            }
+          ]
         },
         {
           "key": "SMTP_PORT",
           "label": "SMTP port",
           "secure": false,
           "default": "587",
-          "help": null
+          "help": null,
+          "info": "Submission port with STARTTLS. Almost always 587 for consumer providers.",
+          "links": []
         },
         {
           "key": "SMTP_USER",
           "label": "SMTP username (email)",
           "secure": false,
           "default": "REPLACE_WITH_SMTP_USERNAME",
-          "help": null
+          "help": null,
+          "info": "Full email address used to authenticate to SMTP. On iCloud and Fastmail this usually matches the From address.",
+          "links": []
         },
         {
           "key": "SMTP_PASSWORD",
           "label": "App-specific password",
           "secure": true,
           "default": "",
-          "help": "REPLACE_WITH_APP_SPECIFIC_PASSWORD — never your main account password."
+          "help": "Never your main account password.",
+          "info": "Generate an app-specific password from your provider (Apple ID, Google App Passwords, Fastmail app password). Do not use your normal login password.",
+          "links": [
+            {
+              "title": "Apple ID app passwords",
+              "url": "https://appleid.apple.com/account/manage"
+            },
+            {
+              "title": "Google App Passwords",
+              "url": "https://myaccount.google.com/apppasswords"
+            }
+          ]
         },
         {
           "key": "ALERT_FROM",
           "label": "From address",
           "secure": false,
           "default": "REPLACE_WITH_ALERT_FROM_ADDRESS",
-          "help": "Often must match SMTP_USER."
+          "help": "Often must match SMTP_USER.",
+          "info": "Address used in the From header on alert email. Many providers require it to match SMTP_USER.",
+          "links": []
         },
         {
           "key": "ALERT_TO",
           "label": "Alert recipient",
           "secure": false,
           "default": "REPLACE_WITH_ALERT_TO_ADDRESS",
-          "help": null
+          "help": null,
+          "info": "Inbox that receives tunnel down and recovery alerts. Usually your own address.",
+          "links": []
         }
       ]
     },
     {
       "title": "Tunnel topology",
+      "group": "monitor",
+      "script": "/opt/tunnel-monitor/config.env",
+      "docsURL": "https://github.com/roto31/UniFi-Tunnel-Monitor/wiki/Topology",
+      "links": [
+        {
+          "title": "Wiki: Topology",
+          "url": "https://github.com/roto31/UniFi-Tunnel-Monitor/wiki/Topology"
+        },
+        {
+          "title": "GitHub README",
+          "url": "https://github.com/roto31/UniFi-Tunnel-Monitor"
+        }
+      ],
       "fields": [
         {
           "key": "REMOTE_LAN_IP",
           "label": "Remote LAN gateway (pinged over tunnel)",
           "secure": false,
           "default": "REPLACE_WITH_REMOTE_LAN_GATEWAY_IP",
-          "help": null
+          "help": null,
+          "info": "LAN gateway IP at the far site that is reachable only through the site-to-site tunnel. The Mac pings this address to decide if the tunnel is up.",
+          "links": [
+            {
+              "title": "Placeholders",
+              "url": "https://github.com/roto31/UniFi-Tunnel-Monitor/blob/main/PLACEHOLDERS.md"
+            }
+          ]
         },
         {
           "key": "REMOTE_WAN_IP",
           "label": "Remote public IP (expected)",
           "secure": false,
           "default": "REPLACE_WITH_REMOTE_PUBLIC_IP",
-          "help": null
+          "help": null,
+          "info": "Expected public IPv4 of the far site. Compared with DNS for the DDNS hostname. May be refreshed by an optional REMOTE_WAN_IP_FILE (No-IP updater).",
+          "links": [
+            {
+              "title": "Optional WAN IP file",
+              "url": "https://github.com/roto31/UniFi-Tunnel-Monitor/blob/main/docs/tunnel-monitor/03-setup-installation.md#optional-remote-wan-ip-file"
+            }
+          ]
         },
         {
           "key": "REMOTE_DDNS",
           "label": "DDNS hostname",
           "secure": false,
           "default": "REPLACE_WITH_REMOTE_DDNS_HOSTNAME",
-          "help": null
+          "help": null,
+          "info": "Dynamic DNS hostname that should resolve to the far site’s public IP (for example a No-IP hostname).",
+          "links": [
+            {
+              "title": "Wiki: No-IP updater",
+              "url": "https://github.com/roto31/UniFi-Tunnel-Monitor/wiki/No-IP-Far-End-Updater"
+            }
+          ]
         }
       ]
     },
     {
       "title": "Router SSH (dedup)",
+      "group": "monitor",
+      "script": "/opt/tunnel-monitor/config.env",
+      "docsURL": "https://github.com/roto31/UniFi-Tunnel-Monitor/blob/main/docs/tunnel-monitor/03-setup-installation.md",
+      "links": [
+        {
+          "title": "Setup guide",
+          "url": "https://github.com/roto31/UniFi-Tunnel-Monitor/blob/main/docs/tunnel-monitor/03-setup-installation.md"
+        },
+        {
+          "title": "GitHub README",
+          "url": "https://github.com/roto31/UniFi-Tunnel-Monitor"
+        }
+      ],
       "fields": [
         {
           "key": "ROUTER_HOST",
           "label": "Router LAN IP (SSH)",
           "secure": false,
           "default": "REPLACE_WITH_ROUTER_LAN_IP",
-          "help": "UniFi / gateway running the sibling monitor."
+          "help": "UniFi / gateway running the sibling monitor.",
+          "info": "LAN IP of your local UniFi gateway so this Mac can SSH and read the sibling monitor’s state for alert deduplication.",
+          "links": []
         },
         {
           "key": "ROUTER_USER",
           "label": "SSH user",
           "secure": false,
           "default": "REPLACE_WITH_ROUTER_SSH_USER",
-          "help": null
+          "help": null,
+          "info": "SSH username on the UniFi gateway. UniFi default is often root.",
+          "links": []
         },
         {
           "key": "ROUTER_KEY",
           "label": "SSH private key path",
           "secure": false,
           "default": "/opt/tunnel-monitor/.ssh/id_ed25519",
-          "help": null
+          "help": null,
+          "info": "Private key used by the LaunchDaemon to SSH to the gateway. The installer creates /opt/tunnel-monitor/.ssh/id_ed25519 when missing.",
+          "links": []
         },
         {
           "key": "ROUTER_STATE_PATH",
           "label": "Remote state file path",
           "secure": false,
           "default": "/data/tunnel-monitor/state",
-          "help": null
+          "help": null,
+          "info": "Path on the UniFi gateway where the sibling monitor writes its UP/DOWN state. Default for UniFi installs is /data/tunnel-monitor/state.",
+          "links": []
         }
       ]
     },
     {
       "title": "Tuning & notifications",
+      "group": "monitor",
+      "script": "/opt/tunnel-monitor/config.env",
+      "docsURL": "https://github.com/roto31/UniFi-Tunnel-Monitor/blob/main/docs/tunnel-monitor/04-usage-guide.md",
+      "links": [
+        {
+          "title": "Usage guide",
+          "url": "https://github.com/roto31/UniFi-Tunnel-Monitor/blob/main/docs/tunnel-monitor/04-usage-guide.md"
+        },
+        {
+          "title": "GitHub README",
+          "url": "https://github.com/roto31/UniFi-Tunnel-Monitor"
+        }
+      ],
       "fields": [
         {
           "key": "SUBJECT_PREFIX",
           "label": "Email subject prefix",
           "secure": false,
           "default": "REPLACE_WITH_SUBJECT_PREFIX",
-          "help": null
+          "help": null,
+          "info": "Short tag in alert subjects so you can tell which vantage point sent the mail (for example [MAC] or [ROUTER]).",
+          "links": []
         },
         {
           "key": "FAILURE_THRESHOLD",
           "label": "Consecutive failures before alert",
           "secure": false,
           "default": "3",
-          "help": null
+          "help": null,
+          "info": "How many consecutive failed checks are required before sending a down alert. Default 3 reduces flapping.",
+          "links": []
         },
         {
           "key": "PING_COUNT",
           "label": "Pings per check",
           "secure": false,
           "default": "3",
-          "help": null
+          "help": null,
+          "info": "Number of ICMP echoes sent to the remote LAN gateway each check cycle.",
+          "links": []
         },
         {
           "key": "PING_TIMEOUT",
           "label": "Ping timeout (seconds)",
           "secure": false,
           "default": "2",
-          "help": null
+          "help": null,
+          "info": "Per-ping timeout in seconds. Keep short so a down path fails the cycle quickly.",
+          "links": []
         },
         {
           "key": "NOTIFY_SOUND_DOWN",
           "label": "Banner sound (down)",
           "secure": false,
           "default": "Glass",
-          "help": null
+          "help": null,
+          "info": "macOS notification sound name when the tunnel goes down (built-in names such as Glass).",
+          "links": []
         },
         {
           "key": "NOTIFY_SOUND_RECOVERY",
           "label": "Banner sound (recovery)",
           "secure": false,
           "default": "Hero",
-          "help": null
+          "help": null,
+          "info": "macOS notification sound name when the tunnel recovers (built-in names such as Hero).",
+          "links": []
         }
       ]
     },
     {
       "title": "Spoke policy route (optional)",
+      "group": "monitor",
+      "script": "/opt/tunnel-monitor/config.env",
+      "docsURL": "https://github.com/roto31/UniFi-Tunnel-Monitor/blob/main/docs/tunnel-monitor/04-usage-guide.md",
+      "links": [
+        {
+          "title": "Usage guide",
+          "url": "https://github.com/roto31/UniFi-Tunnel-Monitor/blob/main/docs/tunnel-monitor/04-usage-guide.md"
+        },
+        {
+          "title": "GitHub README",
+          "url": "https://github.com/roto31/UniFi-Tunnel-Monitor"
+        }
+      ],
       "fields": [
         {
           "key": "SPOKE_POLICY_ENABLED",
@@ -162,49 +298,164 @@
           "secure": false,
           "toggle": true,
           "default": "false",
-          "help": "Off leaves checks identical to 1.3.1. Alerts stay on the spoke; this Mac shows a banner only."
+          "help": "Off leaves checks identical to 1.3.1. Alerts stay on the spoke; this Mac shows a banner only.",
+          "info": "When enabled, after a successful tunnel ping the Mac SSHes to the spoke and reads policy-state. Advisories are UI/banner only — diagnosis and email stay unchanged.",
+          "links": []
         },
         {
           "key": "SPOKE_HOST",
           "label": "Spoke gateway IP",
           "secure": false,
           "default": "",
-          "help": "LAN gateway at the spoke, reachable through the tunnel. Placeholder: REPLACE_WITH_SPOKE_GATEWAY_IP."
+          "help": "LAN gateway at the spoke, reachable through the tunnel. Placeholder: REPLACE_WITH_SPOKE_GATEWAY_IP.",
+          "info": "Spoke UniFi gateway LAN IP, reachable from this Mac through the tunnel.",
+          "links": []
         },
         {
           "key": "SPOKE_USER",
           "label": "Spoke SSH user",
           "secure": false,
           "default": "root",
-          "help": null
+          "help": null,
+          "info": "SSH user on the spoke gateway. Default is root.",
+          "links": []
         },
         {
           "key": "SPOKE_KEY",
           "label": "Spoke SSH key path",
           "secure": false,
           "default": "/opt/tunnel-monitor/.ssh/id_ed25519",
-          "help": "Same key as router dedup."
+          "help": "Same key as router dedup.",
+          "info": "Private key path for spoke SSH. Usually the same key as router dedup.",
+          "links": []
         },
         {
           "key": "SPOKE_POLICY_STATE_PATH",
           "label": "Policy-state path on the spoke",
           "secure": false,
           "default": "/data/tunnel-monitor/policy-state",
-          "help": null
+          "help": null,
+          "info": "File on the spoke written by spoke-policy-check.sh. Default /data/tunnel-monitor/policy-state.",
+          "links": []
         },
         {
           "key": "SPOKE_POLICY_LABEL",
           "label": "Policy route label",
           "secure": false,
           "default": "Spoke policy route",
-          "help": "Shown on the status card."
+          "help": "Shown on the status card.",
+          "info": "Human-readable label shown on the Mac status card for the spoke policy check.",
+          "links": []
         },
         {
           "key": "SPOKE_POLICY_SOURCE_CIDR",
           "label": "Policy source prefix",
           "secure": false,
           "default": "",
-          "help": "IPv4 prefix of the network the spoke policy route sends through the tunnel. Install Checker uses this. Placeholder: REPLACE_WITH_SPOKE_POLICY_SOURCE_CIDR."
+          "help": "IPv4 prefix of the network the spoke policy route sends through the tunnel. Install Checker uses this. Placeholder: REPLACE_WITH_SPOKE_POLICY_SOURCE_CIDR.",
+          "info": "IPv4 CIDR that the spoke policy route sends through the tunnel. Required when using Install Checker.",
+          "links": []
+        }
+      ]
+    },
+    {
+      "title": "No-IP far-end updater",
+      "group": "noip",
+      "script": "/opt/tunnel-monitor/noip-updater/noip-mac.zsh",
+      "docsURL": "https://github.com/roto31/UniFi-Tunnel-Monitor/wiki/No-IP-Far-End-Updater",
+      "links": [
+        {
+          "title": "Wiki: No-IP far-end updater",
+          "url": "https://github.com/roto31/UniFi-Tunnel-Monitor/wiki/No-IP-Far-End-Updater"
+        },
+        {
+          "title": "Updater README",
+          "url": "https://github.com/roto31/UniFi-Tunnel-Monitor/blob/main/mac/noip-updater/README.md"
+        },
+        {
+          "title": "GitHub README",
+          "url": "https://github.com/roto31/UniFi-Tunnel-Monitor"
+        }
+      ],
+      "fields": [
+        {
+          "key": "NOIP_HOST",
+          "label": "Far-end DDNS hostname",
+          "secure": false,
+          "default": "",
+          "help": "Hostname No-IP should keep current.",
+          "info": "The No-IP hostname for the far site (the record this Mac will update). Must be covered by your No-IP DDNS Key.",
+          "links": [
+            {
+              "title": "No-IP manage hosts",
+              "url": "https://www.noip.com/members/dns/"
+            }
+          ]
+        },
+        {
+          "key": "NOIP_CONSOLE",
+          "label": "Far-end console name (Site Manager)",
+          "secure": false,
+          "default": "",
+          "help": "Name or hostname as shown in UniFi Site Manager.",
+          "info": "Exact console name or hostname as listed in UniFi Site Manager for the far gateway. The updater matches this against the Site Manager hosts API.",
+          "links": [
+            {
+              "title": "UniFi Site Manager",
+              "url": "https://unifi.ui.com"
+            }
+          ]
+        },
+        {
+          "key": "NOIP_API_KEY",
+          "label": "Site Manager API key",
+          "secure": true,
+          "default": "",
+          "help": "Stored only under ~/Library/Application Support/noip-farend/.",
+          "info": "Create an API key in UniFi Site Manager that can list hosts. The key never goes into config.env or argv — only into a 0600 curl config under your home folder.",
+          "links": [
+            {
+              "title": "UniFi Site Manager",
+              "url": "https://unifi.ui.com"
+            }
+          ]
+        },
+        {
+          "key": "NOIP_USER",
+          "label": "No-IP DDNS Key username",
+          "secure": false,
+          "default": "",
+          "help": null,
+          "info": "Username of a No-IP DDNS Key (not your main No-IP login). Create one under Dynamic DNS → DDNS Keys covering the far hostname.",
+          "links": [
+            {
+              "title": "No-IP DDNS Keys",
+              "url": "https://www.noip.com/members/dns/"
+            }
+          ]
+        },
+        {
+          "key": "NOIP_PASS",
+          "label": "No-IP DDNS Key password",
+          "secure": true,
+          "default": "",
+          "help": "Stored only under ~/Library/Application Support/noip-farend/.",
+          "info": "Password or token for the No-IP DDNS Key. Stored only in a 0600 curl config under your home folder.",
+          "links": [
+            {
+              "title": "No-IP update API responses",
+              "url": "https://www.noip.com/integrate/response"
+            }
+          ]
+        },
+        {
+          "key": "NOIP_EMAIL",
+          "label": "Contact email (sent to No-IP)",
+          "secure": false,
+          "default": "",
+          "help": "Used in the User-Agent when calling No-IP.",
+          "info": "Your contact email, included in the User-Agent string when calling No-IP’s update API (their recommended practice).",
+          "links": []
         }
       ]
     }

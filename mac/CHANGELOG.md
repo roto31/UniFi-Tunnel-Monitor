@@ -11,6 +11,19 @@ Bundled data: [`datasets/bundle-manifest.json`](../datasets/bundle-manifest.json
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-11-30
+
+### Added
+
+- Guided first-run setup: info popovers (where to obtain each value), clickable GitHub/wiki links, script/config path above each section.
+- Optional **No-IP** second pane (Skip OK); menu **No-IP…** and Settings entry to reopen.
+- `noip-mac.zsh install --non-interactive` reads `KEY=VALUE` from stdin (never argv); app launches it with a pipe.
+- `scripts/lib/walkthrough.sh` — TTY walkthrough for `mac/install.sh`, UniFi, wan-guard, and spoke deploy scripts (`--no-prompt` to skip). Shipped at `/opt/tunnel-monitor/lib/walkthrough.sh`.
+
+### Docs
+
+- [Release notes](../docs/release-notes/v1.9.0.md) — Docs & wiki links for this release.
+
 ## [1.8.0] - 2026-11-29
 
 ### Added

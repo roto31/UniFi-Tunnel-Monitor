@@ -29,10 +29,22 @@ struct TunnelMonitorApp: App {
         .defaultSize(width: 440, height: 560)
 
         Window("Configuration", id: "setup") {
-            SetupWizardView(onSaved: { model.reload() })
+            Group {
+                if shell.guidedSetupActive {
+                    GuidedSetupView(onSaved: { model.reload() })
+                } else {
+                    SetupWizardView(onSaved: { model.reload() })
+                }
+            }
+            .onAppear { TunnelMonitorAppDelegate.sharedShell = shell }
+        }
+        .defaultSize(width: 520, height: 620)
+
+        Window("No-IP Updater", id: "noip-setup") {
+            NoIPSetupView(onFinished: { model.reload() })
                 .onAppear { TunnelMonitorAppDelegate.sharedShell = shell }
         }
-        .defaultSize(width: 520, height: 560)
+        .defaultSize(width: 520, height: 620)
 
         Settings {
             SettingsView(shell: shell, model: model)

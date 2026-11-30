@@ -72,6 +72,50 @@ enum Actions {
         return code == 0 ? "Spoke checker installed.\n\(out)" : "Install failed (\(code)):\n\(out)"
     }
 
+    /// Preferred path after pkg install; falls back to the repo-relative copy for developers.
+    static var noipScriptPath: String {
+        let packaged = "/opt/tunnel-monitor/noip-updater/noip-mac.zsh"
+        if FileManager.default.isExecutableFile(atPath: packaged) {
+            return packaged
+        }
+        return packaged
+    }
+
+    /// Run No-IP install with secrets on stdin only (never argv). User context, not root.
+    static func runNoIPInstall(stdin: String) async -> (Int32, String) {
+        await withCheckedContinuation { cont in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let script = noipScriptPath
+                guard FileManager.default.fileExists(atPath: script) else {
+                    cont.resume(returning: (2, "ERROR: No-IP script not found at \(script). Install Tunnel Monitor.pkg 1.8.0+ first.\n"))
+                    return
+                }
+                let p = Process()
+                p.executableURL = URL(fileURLWithPath: "/bin/zsh")
+                p.arguments = [script, "install", "--non-interactive"]
+                let inPipe = Pipe()
+                let outPipe = Pipe()
+                p.standardInput = inPipe
+                p.standardOutput = outPipe
+                p.standardError = outPipe
+                do {
+                    try p.run()
+                } catch {
+                    cont.resume(returning: (-1, "failed to launch: \(error.localizedDescription)"))
+                    return
+                }
+                if let data = stdin.data(using: .utf8) {
+                    inPipe.fileHandleForWriting.write(data)
+                }
+                try? inPipe.fileHandleForWriting.close()
+                p.waitUntilExit()
+                let data = outPipe.fileHandleForReading.readDataToEndOfFile()
+                let out = String(data: data, encoding: .utf8) ?? ""
+                cont.resume(returning: (p.terminationStatus, out))
+            }
+        }
+    }
+
     /// Opens Terminal without blocking the main thread (required for MenuBarExtra actions).
     static func openInTerminal(_ command: String) {
         Task { @MainActor in
