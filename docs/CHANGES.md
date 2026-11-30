@@ -1,5 +1,15 @@
 # Changes log (operator)
 
+## 2026-11-30 — Public release 1.9.0 (guided setup)
+
+**What was done:** Guided setup with info popovers, GitHub/wiki links, optional No-IP first-run pane, `noip-mac.zsh --non-interactive` via stdin, and TTY walkthrough lib wired into Mac/UniFi/wan-guard/spoke installers. Pkg ships `/opt/tunnel-monitor/lib/walkthrough.sh`.
+
+**Files changed:** `wizard-fields.json`, Swift setup/No-IP views, `mac/noip-updater/noip-mac.zsh`, `scripts/lib/walkthrough.sh`, install/deploy scripts, `build/build-pkg.sh`, `postinstall`, tests, docs/release notes.
+
+**Verified by:** `zsh -n mac/noip-updater/noip-mac.zsh`; `bash -n` walkthrough + install scripts; `bash mac/tests/test-*.sh`; `swift test`; `bash scripts/check-sanitized.sh`.
+
+**Rollback:** Reinstall `Tunnel-Monitor-1.8.0.pkg`. Optional: `zsh /opt/tunnel-monitor/noip-updater/noip-mac.zsh remove`.
+
 ## 2026-11-29 — Public release 1.8.0
 
 **What was done:** Versioned public **1.8.0**. Signed `.pkg` stages `mac/noip-updater/` into `/opt/tunnel-monitor/noip-updater/` (no auto-enable). Release notes for 1.5.0–1.8.0 include Docs & wiki sections. Welcome HTML and setup docs updated.

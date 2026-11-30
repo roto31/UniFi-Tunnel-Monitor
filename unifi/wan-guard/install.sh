@@ -9,6 +9,26 @@ set -euo pipefail
 INSTALL_DIR="/data/wan-guard"
 SYSTEMD_DIR="/etc/systemd/system"
 TUNNEL_MONITOR_CONFIG="/data/tunnel-monitor/config.env"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+INSTALL_ARGS=("$@")
+
+show_help() {
+    cat <<'EOF'
+install.sh — Deploy wan-guard to hub gateway persistent storage
+
+USAGE
+    bash install.sh
+    bash install.sh --no-prompt
+    bash install.sh --help
+
+On a TTY, walks through wan-guard REPLACE_WITH_* values after config is present.
+EOF
+}
+
+if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
+    show_help
+    exit 0
+fi
 
 echo "=== wan-guard installer ==="
 echo ""
@@ -23,7 +43,6 @@ mkdir -p "${INSTALL_DIR}"
 # 2. Copy files
 # ---------------------------------------------------------------------------
 echo "[2/5] Installing scripts..."
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 cp "${SCRIPT_DIR}/wan-guard.sh"    "${INSTALL_DIR}/wan-guard.sh"
 chmod +x "${INSTALL_DIR}/wan-guard.sh"
@@ -62,6 +81,18 @@ else
     echo ""
     echo "  ⚠  ACTION REQUIRED: Edit ${INSTALL_DIR}/config.env"
     echo "     Set WAN_GUARD_NOIP_PASS and SMTP credentials"
+fi
+
+WALKTHROUGH_LIB="${SCRIPT_DIR}/../../scripts/lib/walkthrough.sh"
+if [[ -f "${WALKTHROUGH_LIB}" && -f "${INSTALL_DIR}/config.env" ]]; then
+    # shellcheck source=../../scripts/lib/walkthrough.sh
+    source "${WALKTHROUGH_LIB}"
+    if walkthrough_should_prompt "${INSTALL_ARGS[@]+"${INSTALL_ARGS[@]}"}" \
+        && walkthrough_config_needs_fill "${INSTALL_DIR}/config.env"; then
+        echo "==> Guided wan-guard walkthrough"
+        walkthrough_fill_wan_guard "${INSTALL_DIR}/config.env"
+        chmod 0600 "${INSTALL_DIR}/config.env"
+    fi
 fi
 
 # ---------------------------------------------------------------------------

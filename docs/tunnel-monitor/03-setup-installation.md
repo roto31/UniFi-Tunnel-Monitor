@@ -21,8 +21,8 @@ Replace placeholders below with values from [../../PLACEHOLDERS.md](../../PLACEH
 1. Download `Tunnel-Monitor-<version>.pkg` from [Releases](https://github.com/roto31/UniFi-Tunnel-Monitor/releases).
 2. Run the installer (admin password).
 3. Open `/Applications/Tunnel Monitor.app`.
-4. On first launch (or **Setup…** later), complete the **Configuration** window.
-5. In the menu bar popover: **Copy SSH Auth Cmd**, **SSH Test**, **Test Email**, **Test Notify**, **Force Check**.
+4. On first launch, complete the guided **Configuration** pane (info popovers + GitHub/wiki links), then the optional **No-IP** pane (Skip is OK).
+5. Later: **Setup…** reopens config; **No-IP…** reopens the updater pane. Menu bar: **Copy SSH Auth Cmd**, **SSH Test**, **Test Email**, **Test Notify**, **Force Check**.
 
 Installed artifacts:
 
@@ -30,6 +30,8 @@ Installed artifacts:
 |------|---------|
 | `/Applications/Tunnel Monitor.app` | Menu bar GUI |
 | `/opt/tunnel-monitor/` | Daemon scripts, `config.env`, `state.json` |
+| `/opt/tunnel-monitor/noip-updater/` | Optional No-IP far-end updater (1.8.0+) |
+| `/opt/tunnel-monitor/lib/walkthrough.sh` | TTY guided prompts for `install.sh` (1.9.0+) |
 | `/Library/LaunchDaemons/com.example.tunnel-monitor.plist` | 5-minute interval (label may vary in your build) |
 | `/usr/local/bin/tunnel-check` | Operator CLI |
 
@@ -40,19 +42,25 @@ Re-running the pkg is safe; `config.env` and `state.json` are preserved.
 ```bash
 git clone https://github.com/roto31/UniFi-Tunnel-Monitor.git
 cd UniFi-Tunnel-Monitor/mac   # or repo root per your layout
-sudo bash install.sh
-sudo vi /opt/tunnel-monitor/config.env
+sudo bash install.sh          # TTY walkthrough fills REPLACE_WITH_* when present
+# sudo bash install.sh --no-prompt   # skip prompts
 tunnel-check --test-email
 sudo bash verify.sh
 ```
 
 Build the GUI: `bash build/build-app.sh` then copy `build/dist/Tunnel Monitor.app` to `/Applications/`.
 
+Gateway / wan-guard / spoke deploy scripts also support the same TTY walkthrough (`--no-prompt` to skip).
+
 ---
 
 ## Configuration window
 
-Open via **Setup…** in the menu bar popover, or automatically on first launch if setup was not completed. Saving requires an **administrator password** (writes `config.env` as `root:wheel` mode `0600`). **Configure later** dismisses without marking complete.
+Open via **Setup…** in the menu bar popover, or automatically on first launch. Each section shows the script/config path it writes, clickable GitHub/wiki links, and an **info** popover per field (where to obtain the value). Saving requires an **administrator password** (writes `config.env` as `root:wheel` mode `0600`). **Configure later** advances to the optional No-IP pane on first run.
+
+### No-IP pane (optional)
+
+First-run step two (or **No-IP…** later). Runs `zsh /opt/tunnel-monitor/noip-updater/noip-mac.zsh install --non-interactive` with secrets on **stdin** only. Keys stay under `~/Library/Application Support/noip-farend/`. **Skip** is always allowed.
 
 ### SMTP
 

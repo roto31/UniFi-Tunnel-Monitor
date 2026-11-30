@@ -10,6 +10,26 @@ set -euo pipefail
 TARGET_DIR="/data/tunnel-monitor"
 SYSTEMD_DIR="/etc/systemd/system"
 SOURCE_DIR="$(cd "$(dirname "$0")" && pwd)"
+INSTALL_ARGS=("$@")
+
+show_help() {
+    cat <<'EOF'
+install.sh — installer for the UniFi (gateway) tunnel monitor
+
+USAGE
+    bash install.sh
+    bash install.sh --no-prompt
+    bash install.sh --help
+
+On a TTY, walks through REPLACE_WITH_* values in config.env after install.
+Use --no-prompt (or WALKTHROUGH_NO_PROMPT=1) to skip prompts.
+EOF
+}
+
+if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
+    show_help
+    exit 0
+fi
 
 echo "==> Installing tunnel monitor to ${TARGET_DIR}"
 mkdir -p "$TARGET_DIR"
@@ -24,9 +44,23 @@ install -m 0755 "${SOURCE_DIR}/heal.sh"        "${TARGET_DIR}/heal.sh"
 if [[ ! -f "${TARGET_DIR}/config.env" ]]; then
     install -m 0600 "${SOURCE_DIR}/config.env.template" "${TARGET_DIR}/config.env"
     echo "==> Config template installed to ${TARGET_DIR}/config.env"
-    echo "    EDIT THIS FILE NOW and fill in SMTP_PASSWORD before continuing."
 else
     echo "==> Existing config.env preserved at ${TARGET_DIR}/config.env"
+fi
+
+WALKTHROUGH_LIB="${SOURCE_DIR}/../scripts/lib/walkthrough.sh"
+if [[ -f "${WALKTHROUGH_LIB}" ]]; then
+    # shellcheck source=../scripts/lib/walkthrough.sh
+    source "${WALKTHROUGH_LIB}"
+    if walkthrough_should_prompt "${INSTALL_ARGS[@]+"${INSTALL_ARGS[@]}"}" \
+        && walkthrough_config_needs_fill "${TARGET_DIR}/config.env"; then
+        echo "==> Guided config walkthrough"
+        walkthrough_fill_common_monitor \
+            "${TARGET_DIR}/config.env" \
+            "${TARGET_DIR}/config.env" \
+            "https://github.com/roto31/UniFi-Tunnel-Monitor/blob/main/PLACEHOLDERS.md"
+        chmod 0600 "${TARGET_DIR}/config.env"
+    fi
 fi
 
 # Initialize state if missing

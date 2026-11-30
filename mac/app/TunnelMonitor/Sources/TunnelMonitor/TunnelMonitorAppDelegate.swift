@@ -12,8 +12,8 @@ final class TunnelMonitorAppDelegate: NSObject, NSApplicationDelegate {
         guard openAtLaunch || firstLaunch else { return }
         if firstLaunch { AppPreferences.hasShownIntroWindow = true }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-            if !SetupWizardState.hasCompleted {
-                Self.sharedShell?.requestSetupWizard()
+            if !SetupWizardState.hasCompleted || !NoIPSetupState.hasCompleted {
+                Self.sharedShell?.requestSetupWizard(guided: true)
             } else {
                 Self.sharedShell?.openDashboardRequest = true
             }
@@ -21,7 +21,9 @@ final class TunnelMonitorAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func hideDashboardWindowsUnlessRequested() {
-        for window in NSApp.windows where window.title == "Tunnel Monitor" || window.title == "Configuration" {
+        for window in NSApp.windows where window.title == "Tunnel Monitor"
+            || window.title == "Configuration"
+            || window.title == "No-IP Updater" {
             window.orderOut(nil)
         }
     }

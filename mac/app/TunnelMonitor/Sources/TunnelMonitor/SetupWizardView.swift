@@ -13,37 +13,76 @@ enum SetupWizardState {
     }
 }
 
+/// First-run flow: monitor config → optional No-IP pane.
+struct GuidedSetupView: View {
+    @Environment(\.dismiss) private var dismiss
+    var onSaved: () -> Void
+    @State private var step: Int = SetupWizardState.hasCompleted ? 1 : 0
+
+    var body: some View {
+        Group {
+            if step == 0 {
+                SetupWizardView(onSaved: {
+                    onSaved()
+                    step = 1
+                }, onSkipped: {
+                    SetupWizardState.hasCompleted = true
+                    step = 1
+                }, embeddedInFlow: true)
+            } else {
+                NoIPSetupView(onFinished: {
+                    onSaved()
+                    dismiss()
+                }, embeddedInFlow: true)
+            }
+        }
+    }
+}
+
 struct SetupWizardView: View {
     @Environment(\.dismiss) private var dismiss
     var onSaved: () -> Void
+    var onSkipped: (() -> Void)? = nil
+    var embeddedInFlow: Bool = false
 
     @State private var values: [String: String] = [:]
     @State private var errorMessage: String?
     @State private var isSaving = false
 
     private let catalog = WizardFieldLoader.load()
+    private var sections: [WizardSectionSpec] { catalog.monitorSections }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Configuration")
                     .font(.title2.weight(.semibold))
-                Text("Enter the values normally placed in /opt/tunnel-monitor/config.env. Administrator approval is required to save.")
+                Text("Enter the values normally placed in /opt/tunnel-monitor/config.env. Administrator approval is required to save. Use the info buttons for where to obtain each value.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                if let first = sections.first {
+                    WizardDocLinksView(links: first.links)
+                }
             }
             .tmGlassCard(tint: .accentColor)
             .padding(.bottom, 12)
 
             ScrollView {
                 TMSectionContainer {
-                    ForEach(catalog.sections) { section in
+                    ForEach(sections) { section in
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(section.title)
-                                .font(.headline)
+                            WizardScriptHeader(
+                                title: section.title,
+                                script: section.script,
+                                links: section.links
+                            )
                             ForEach(section.fields) { field in
-                                fieldRow(field)
+                                WizardFieldRow(
+                                    field: field,
+                                    text: binding(for: field.key),
+                                    toggleOn: toggleBinding(for: field.key)
+                                )
                             }
                         }
                         .tmGlassCard()
@@ -62,8 +101,12 @@ struct SetupWizardView: View {
 
             HStack {
                 Button("Configure later") {
-                    SetupWizardState.hasCompleted = true
-                    dismiss()
+                    if let onSkipped {
+                        onSkipped()
+                    } else {
+                        SetupWizardState.hasCompleted = true
+                        dismiss()
+                    }
                 }
                 .tmGlassActionButton()
                 .keyboardShortcut(.cancelAction)
@@ -89,32 +132,6 @@ struct SetupWizardView: View {
         }
     }
 
-    @ViewBuilder
-    private func fieldRow(_ field: WizardFieldSpec) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            if field.toggle {
-                Toggle(field.label, isOn: toggleBinding(for: field.key))
-                    .font(.subheadline.weight(.medium))
-            } else {
-                Text(field.label)
-                    .font(.subheadline.weight(.medium))
-                Group {
-                    if field.secure {
-                        SecureField("", text: binding(for: field.key))
-                    } else {
-                        TextField("", text: binding(for: field.key))
-                    }
-                }
-                .textFieldStyle(.roundedBorder)
-            }
-            if let help = field.help, !help.isEmpty {
-                Text(help)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-
     private func toggleBinding(for key: String) -> Binding<Bool> {
         Binding(
             get: { values[key, default: "false"] == "true" },
@@ -131,7 +148,7 @@ struct SetupWizardView: View {
 
     private func seedDefaults() {
         var next: [String: String] = [:]
-        for section in catalog.sections {
+        for section in sections {
             for f in section.fields {
                 next[f.key] = f.defaultValue ?? ""
             }
@@ -146,7 +163,7 @@ struct SetupWizardView: View {
         defer { isSaving = false }
 
         var pairs: [(key: String, value: String)] = []
-        for section in catalog.sections {
+        for section in sections {
             for f in section.fields {
                 let trimmed = values[f.key, default: ""].trimmingCharacters(in: .whitespacesAndNewlines)
                 let v = trimmed.isEmpty ? (f.defaultValue ?? "") : trimmed
@@ -195,6 +212,8 @@ struct SetupWizardView: View {
 
         SetupWizardState.hasCompleted = true
         onSaved()
-        dismiss()
+        if !embeddedInFlow {
+            dismiss()
+        }
     }
 }

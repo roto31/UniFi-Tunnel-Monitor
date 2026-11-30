@@ -81,6 +81,9 @@ final class AppShellController: ObservableObject {
     }
     @Published var openDashboardRequest = false
     @Published var openSetupWizardRequest = false
+    @Published var openNoIPSetupRequest = false
+    /// When true, the Configuration window shows GuidedSetupView (config → No-IP).
+    @Published var guidedSetupActive = false
 
     init() {
         showMenuBar = AppPreferences.showMenuBar
@@ -103,12 +106,21 @@ final class AppShellController: ObservableObject {
         openDashboardRequest = true
     }
 
-    func requestSetupWizard() {
+    func requestSetupWizard(guided: Bool = false) {
+        guidedSetupActive = guided
         openSetupWizardRequest = true
+    }
+
+    func requestNoIPSetup() {
+        openNoIPSetupRequest = true
     }
 
     func clearSetupWizardRequest() {
         openSetupWizardRequest = false
+    }
+
+    func clearNoIPSetupRequest() {
+        openNoIPSetupRequest = false
     }
 
     func updateMenuBarInserted(_ inserted: Bool) {

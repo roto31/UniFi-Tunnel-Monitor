@@ -60,6 +60,10 @@ if [[ -d "${INSTALL_DIR}/noip-updater" ]]; then
     [[ -f "${INSTALL_DIR}/noip-updater/noip-mac.zsh" ]] && chmod 0755 "${INSTALL_DIR}/noip-updater/noip-mac.zsh"
     [[ -f "${INSTALL_DIR}/noip-updater/README.md" ]] && chmod 0644 "${INSTALL_DIR}/noip-updater/README.md"
 fi
+if [[ -d "${INSTALL_DIR}/lib" ]]; then
+    chmod 0755 "${INSTALL_DIR}/lib"
+    [[ -f "${INSTALL_DIR}/lib/walkthrough.sh" ]] && chmod 0644 "${INSTALL_DIR}/lib/walkthrough.sh"
+fi
 
 # Seed config.env from template if absent (after restore).
 if [[ ! -f "${INSTALL_DIR}/config.env" && -f "${INSTALL_DIR}/config.env.template" ]]; then

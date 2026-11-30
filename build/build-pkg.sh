@@ -146,7 +146,7 @@ for f in monitor.sh notify.sh send-email.sh "${SSH_STATE_SCRIPT}" tunnel-check c
     cp "${src}" "${STAGE_DIR}/opt/tunnel-monitor/${f}"
 done
 
-# Optional No-IP far-end updater (script only; keys via interactive install)
+# Optional No-IP far-end updater (script only; keys via interactive / app install)
 NOIP_SRC="${ROOT_DIR}/mac/noip-updater"
 if [[ -d "${NOIP_SRC}" ]]; then
     mkdir -p "${STAGE_DIR}/opt/tunnel-monitor/noip-updater"
@@ -158,6 +158,16 @@ if [[ -d "${NOIP_SRC}" ]]; then
     fi
 else
     yellow "WARN: mac/noip-updater missing — pkg will not include No-IP companion"
+fi
+
+# Guided-setup walkthrough lib (sourced by install.sh)
+WALKTHROUGH_SRC="${ROOT_DIR}/scripts/lib/walkthrough.sh"
+if [[ -f "${WALKTHROUGH_SRC}" ]]; then
+    mkdir -p "${STAGE_DIR}/opt/tunnel-monitor/lib"
+    cp "${WALKTHROUGH_SRC}" "${STAGE_DIR}/opt/tunnel-monitor/lib/walkthrough.sh"
+    chmod 0644 "${STAGE_DIR}/opt/tunnel-monitor/lib/walkthrough.sh"
+else
+    yellow "WARN: scripts/lib/walkthrough.sh missing — pkg will not include walkthrough lib"
 fi
 
 # LaunchDaemon plist

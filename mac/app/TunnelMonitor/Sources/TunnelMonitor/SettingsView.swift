@@ -39,6 +39,15 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
+            Section("Setup") {
+                Button("Open Configuration…") {
+                    shell.requestSetupWizard(guided: false)
+                }
+                Button("Open No-IP updater setup…") {
+                    shell.requestNoIPSetup()
+                }
+            }
+
             Section("About") {
                 LabeledContent("State file", value: MonitorPaths.stateFile)
                 LabeledContent("LaunchDaemon", value: AppBranding.launchDaemonLabel)

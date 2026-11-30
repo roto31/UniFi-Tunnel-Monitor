@@ -1,17 +1,38 @@
 #!/bin/zsh
 # Keeps the far-end No-IP record current from this Mac, using Ubiquiti's cloud API.
-# Usage: zsh noip-mac.zsh install|status|remove
+# Usage:
+#   zsh noip-mac.zsh install|status|remove
+#   zsh noip-mac.zsh install --non-interactive   # KEY=VALUE lines on stdin (never argv)
+# Stdin keys: HOST CONSOLE API_KEY USER PASS EMAIL
 emulate -L zsh
 setopt pipe_fail
 autoload -U colors && colors
 
-MODE=${1:-status}
+NONINTERACTIVE=0
+MODE=status
+typeset -a ARGS
+ARGS=("$@")
+if (( ${#ARGS} == 0 )); then
+  MODE=status
+else
+  MODE=${ARGS[1]}
+  if (( ${#ARGS} >= 2 )) && [[ ${ARGS[2]} == --non-interactive ]]; then
+    NONINTERACTIVE=1
+  elif [[ ${ARGS[1]} == --non-interactive ]]; then
+    NONINTERACTIVE=1
+    MODE=${ARGS[2]:-install}
+  fi
+fi
+
 DIR="$HOME/Library/Application Support/noip-farend"
 LABEL=com.ruter.noip-farend
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 LOG="$HOME/Library/Logs/noip-farend.log"
 OUT=
 typeset -a RESULTS DONE
+
+# Non-interactive secret stash (never printed).
+typeset NI_HOST NI_CONSOLE NI_API_KEY NI_USER NI_PASS NI_EMAIL
 
 summary() {
   print "\n$fg_bold[cyan]PASS/FAIL SUMMARY$reset_color"
@@ -37,16 +58,29 @@ gate() {
 
 s_tools() { OUT=$(command -v curl dig launchctl && /usr/bin/env python3 -I -c 'print("python3 OK")' 2>&1) }
 
-s_secrets() {
-  local key user pass mail host console p
-  read "host?Far-end DDNS hostname: "
-  read "console?Far-end console name in UniFi Site Manager: "
-  read -s "key?Site Manager API key: "; print
-  read "user?No-IP DDNS Key username: "
-  read -s "pass?No-IP DDNS Key password: "; print
-  read "mail?Your contact email (sent to No-IP): "
+read_noninteractive_secrets() {
+  local line key val
+  NI_HOST=; NI_CONSOLE=; NI_API_KEY=; NI_USER=; NI_PASS=; NI_EMAIL=
+  while IFS= read -r line || [[ -n $line ]]; do
+    [[ -z $line || $line == \#* ]] && continue
+    key=${line%%=*}; val=${line#*=}
+    case $key in
+      HOST|NOIP_HOST) NI_HOST=$val ;;
+      CONSOLE|NOIP_CONSOLE) NI_CONSOLE=$val ;;
+      API_KEY|NOIP_API_KEY) NI_API_KEY=$val ;;
+      USER|NOIP_USER) NI_USER=$val ;;
+      PASS|NOIP_PASS) NI_PASS=$val ;;
+      EMAIL|NOIP_EMAIL) NI_EMAIL=$val ;;
+      *) OUT="Unknown stdin key: $key"; return 1 ;;
+    esac
+  done
   OUT="A value was blank"
-  [[ -n $host && -n $console && -n $key && -n $user && -n $pass && $mail == ?*@?*.?* ]] || return 1
+  [[ -n $NI_HOST && -n $NI_CONSOLE && -n $NI_API_KEY && -n $NI_USER && -n $NI_PASS && $NI_EMAIL == ?*@?*.?* ]] || return 1
+  return 0
+}
+
+save_secrets_files() {
+  local key="$1" user="$2" pass="$3" mail="$4" host="$5" console="$6" p
   p=${pass//\\/\\\\}; p=${p//\"/\\\"}
   mkdir -p "$DIR" && chmod 700 "$DIR" || return 1
   ( umask 077
@@ -57,6 +91,26 @@ s_secrets() {
     print -r -- "$console" > "$DIR/console" ) || return 1
   rm -f "$DIR/hold" "$DIR/sent"
   OUT="Saved, readable only by you"
+}
+
+s_secrets() {
+  local key user pass mail host console
+  if (( NONINTERACTIVE )); then
+    read_noninteractive_secrets || return 1
+    save_secrets_files "$NI_API_KEY" "$NI_USER" "$NI_PASS" "$NI_EMAIL" "$NI_HOST" "$NI_CONSOLE" || return 1
+    # Clear memory copies after write.
+    NI_API_KEY=; NI_PASS=; NI_USER=; NI_EMAIL=; NI_HOST=; NI_CONSOLE=
+    return 0
+  fi
+  read "host?Far-end DDNS hostname: "
+  read "console?Far-end console name in UniFi Site Manager: "
+  read -s "key?Site Manager API key: "; print
+  read "user?No-IP DDNS Key username: "
+  read -s "pass?No-IP DDNS Key password: "; print
+  read "mail?Your contact email (sent to No-IP): "
+  OUT="A value was blank"
+  [[ -n $host && -n $console && -n $key && -n $user && -n $pass && $mail == ?*@?*.?* ]] || return 1
+  save_secrets_files "$key" "$user" "$pass" "$mail" "$host" "$console"
 }
 
 s_script() {
@@ -138,16 +192,47 @@ s_remove() {
   OUT=$(rm -f "$PLIST" && rm -rf "$DIR" && echo "Removed (log kept at $LOG)")
 }
 
+show_help() {
+  cat <<'EOF'
+noip-mac.zsh — optional No-IP far-end updater (macOS)
+
+USAGE
+    zsh noip-mac.zsh install
+    zsh noip-mac.zsh install --non-interactive   # KEY=VALUE on stdin
+    zsh noip-mac.zsh status
+    zsh noip-mac.zsh remove
+    zsh noip-mac.zsh --help
+
+NON-INTERACTIVE STDIN KEYS
+    HOST / NOIP_HOST
+    CONSOLE / NOIP_CONSOLE
+    API_KEY / NOIP_API_KEY
+    USER / NOIP_USER
+    PASS / NOIP_PASS
+    EMAIL / NOIP_EMAIL
+
+Keys are never accepted on argv. Values are written only under
+~/Library/Application Support/noip-farend/ (0700/0600).
+EOF
+}
+
 case $MODE in
+  -h|--help|help) show_help; exit 0 ;;
   install)
+    if (( NONINTERACTIVE )) && [[ ! -t 0 ]]; then
+      : # stdin pipe expected
+    elif (( NONINTERACTIVE )) && [[ -t 0 ]]; then
+      print "ERROR: --non-interactive requires KEY=VALUE lines on stdin" >&2
+      exit 2
+    fi
     gate "Required tools" "Run: xcode-select --install" s_tools
     gate "Save keys" "Rerun and fill in every value." s_secrets
     gate "Install updater" "Rerun install." s_script
     gate "First update" "Check both keys and that the DDNS Key covers the far hostname, then rerun install." s_first
     gate "Start 5-minute schedule" "Run this in Terminal on the Mac itself (not over SSH), then rerun install." s_agent ;;
-  status) gate "Updater healthy" "zsh ~/Downloads/noip-mac.zsh install" s_status ;;
+  status) gate "Updater healthy" "zsh /opt/tunnel-monitor/noip-updater/noip-mac.zsh install" s_status ;;
   remove) gate "Remove updater" "Rerun remove." s_remove ;;
-  *) print "Use install, status or remove"; exit 1 ;;
+  *) print "Use install, status or remove (see --help)"; exit 1 ;;
 esac
 summary
 print "$fg_bold[green]OVERALL: PASS$reset_color"

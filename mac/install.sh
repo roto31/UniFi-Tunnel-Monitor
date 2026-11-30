@@ -46,15 +46,20 @@ install.sh — installer for the Mac tunnel monitor
 
 USAGE
     sudo bash install.sh
+    sudo bash install.sh --no-prompt
     bash install.sh --help
 
 WHAT IT DOES
     1. Preflight (macOS, root, deps, SwiftBar)
     2. Lay down /opt/tunnel-monitor/ files with correct perms
-    3. Generate + authorize SSH key on the router (if missing)
-    4. Install + load /Library/LaunchDaemons/com.example.tunnel-monitor.plist
-    5. Drop the SwiftBar plugin in the user's plugins folder
-    6. Print post-install steps
+    3. On a TTY, walk through REPLACE_WITH_* values in config.env
+    4. Generate + authorize SSH key on the router (if missing)
+    5. Install + load /Library/LaunchDaemons/com.example.tunnel-monitor.plist
+    6. Drop the SwiftBar plugin in the user's plugins folder
+    7. Print post-install steps
+
+FLAGS
+    --no-prompt   Skip guided config prompts (same as WALKTHROUGH_NO_PROMPT=1)
 
 Re-runs are safe: config.env and state.json are preserved.
 EOF
@@ -64,6 +69,8 @@ if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
     show_help
     exit 0
 fi
+
+INSTALL_ARGS=("$@")
 
 # -----------------------------------------------------------------------------
 # Phase 1 — Preflight
@@ -192,7 +199,29 @@ if [[ -f "${INSTALL_DIR}/config.env" ]]; then
 else
     install -m 0600 -o root -g wheel "${SRC_OPT}/config.env.template" "${INSTALL_DIR}/config.env"
     yellow "Wrote starter config.env from template."
-    yellow "    Edit it and set SMTP_PASSWORD before testing email."
+fi
+
+# Guided TTY walkthrough for remaining REPLACE_WITH_* (idempotent; skips filled keys).
+WALKTHROUGH_LIB="${REPO_DIR}/../scripts/lib/walkthrough.sh"
+if [[ ! -f "${WALKTHROUGH_LIB}" && -f "${INSTALL_DIR}/lib/walkthrough.sh" ]]; then
+    WALKTHROUGH_LIB="${INSTALL_DIR}/lib/walkthrough.sh"
+fi
+if [[ -f "${WALKTHROUGH_LIB}" ]]; then
+    # shellcheck source=../scripts/lib/walkthrough.sh
+    source "${WALKTHROUGH_LIB}"
+    if walkthrough_should_prompt "${INSTALL_ARGS[@]+"${INSTALL_ARGS[@]}"}" \
+        && walkthrough_config_needs_fill "${INSTALL_DIR}/config.env"; then
+        step "Guided config walkthrough"
+        walkthrough_fill_common_monitor \
+            "${INSTALL_DIR}/config.env" \
+            "${INSTALL_DIR}/config.env" \
+            "https://github.com/roto31/UniFi-Tunnel-Monitor/blob/main/PLACEHOLDERS.md"
+        walkthrough_fill_router_dedup "${INSTALL_DIR}/config.env"
+        chown root:wheel "${INSTALL_DIR}/config.env"
+        chmod 0600 "${INSTALL_DIR}/config.env"
+    fi
+else
+    yellow "WARN: walkthrough lib missing — edit ${INSTALL_DIR}/config.env by hand."
 fi
 
 # Initialize state.json if missing.

@@ -1,5 +1,11 @@
 import Foundation
 
+struct WizardLinkSpec: Codable, Hashable, Identifiable {
+    var id: String { url }
+    let title: String
+    let url: String
+}
+
 struct WizardFieldSpec: Codable, Identifiable, Hashable {
     var id: String { key }
     let key: String
@@ -8,9 +14,11 @@ struct WizardFieldSpec: Codable, Identifiable, Hashable {
     let toggle: Bool
     let defaultValue: String?
     let help: String?
+    let info: String?
+    let links: [WizardLinkSpec]
 
     enum CodingKeys: String, CodingKey {
-        case key, label, secure, toggle, help
+        case key, label, secure, toggle, help, info, links
         case defaultValue = "default"
     }
 
@@ -22,17 +30,45 @@ struct WizardFieldSpec: Codable, Identifiable, Hashable {
         toggle = try container.decodeIfPresent(Bool.self, forKey: .toggle) ?? false
         defaultValue = try container.decodeIfPresent(String.self, forKey: .defaultValue)
         help = try container.decodeIfPresent(String.self, forKey: .help)
+        info = try container.decodeIfPresent(String.self, forKey: .info)
+        links = try container.decodeIfPresent([WizardLinkSpec].self, forKey: .links) ?? []
     }
 }
 
 struct WizardSectionSpec: Codable, Identifiable {
     var id: String { title }
     let title: String
+    let group: String
+    let script: String?
+    let docsURL: String?
+    let links: [WizardLinkSpec]
     let fields: [WizardFieldSpec]
+
+    enum CodingKeys: String, CodingKey {
+        case title, group, script, docsURL, links, fields
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        title = try container.decode(String.self, forKey: .title)
+        group = try container.decodeIfPresent(String.self, forKey: .group) ?? "monitor"
+        script = try container.decodeIfPresent(String.self, forKey: .script)
+        docsURL = try container.decodeIfPresent(String.self, forKey: .docsURL)
+        links = try container.decodeIfPresent([WizardLinkSpec].self, forKey: .links) ?? []
+        fields = try container.decode([WizardFieldSpec].self, forKey: .fields)
+    }
 }
 
 struct WizardCatalog: Codable {
     let sections: [WizardSectionSpec]
+
+    var monitorSections: [WizardSectionSpec] {
+        sections.filter { $0.group == "monitor" }
+    }
+
+    var noipSections: [WizardSectionSpec] {
+        sections.filter { $0.group == "noip" }
+    }
 }
 
 enum WizardFieldLoader {
@@ -42,8 +78,13 @@ enum WizardFieldLoader {
            let cat = try? JSONDecoder().decode(WizardCatalog.self, from: data) {
             return cat
         }
-        // Fallback if Resources/wizard-fields.json was not copied into the .app bundle.
         return fallbackCatalog()
+    }
+
+    /// Load from an explicit file URL (tests and offline checks).
+    static func load(from url: URL) throws -> WizardCatalog {
+        let data = try Data(contentsOf: url)
+        return try JSONDecoder().decode(WizardCatalog.self, from: data)
     }
 
     private static func fallbackCatalog() -> WizardCatalog {
@@ -59,53 +100,32 @@ enum WizardFieldLoader {
       "sections": [
         {
           "title": "SMTP",
+          "group": "monitor",
+          "script": "/opt/tunnel-monitor/config.env",
+          "docsURL": "https://github.com/roto31/UniFi-Tunnel-Monitor",
+          "links": [{"title": "GitHub README", "url": "https://github.com/roto31/UniFi-Tunnel-Monitor"}],
           "fields": [
-            {"key": "SMTP_SERVER", "label": "SMTP server", "secure": false, "default": "smtp.mail.me.com", "help": "e.g. smtp.mail.me.com or smtp.gmail.com"},
-            {"key": "SMTP_PORT", "label": "SMTP port", "secure": false, "default": "587", "help": null},
-            {"key": "SMTP_USER", "label": "SMTP username (email)", "secure": false, "default": "", "help": null},
-            {"key": "SMTP_PASSWORD", "label": "App-specific password", "secure": true, "default": "", "help": "Not your account password."},
-            {"key": "ALERT_FROM", "label": "From address", "secure": false, "default": "", "help": "Often must match SMTP_USER."},
-            {"key": "ALERT_TO", "label": "Alert recipient", "secure": false, "default": "", "help": null}
+            {"key": "SMTP_SERVER", "label": "SMTP server", "secure": false, "default": "smtp.mail.me.com", "help": "e.g. smtp.mail.me.com", "info": "SMTP submission hostname.", "links": []},
+            {"key": "SMTP_PORT", "label": "SMTP port", "secure": false, "default": "587", "help": null, "info": "Usually 587.", "links": []},
+            {"key": "SMTP_USER", "label": "SMTP username (email)", "secure": false, "default": "", "help": null, "info": "Full email for SMTP auth.", "links": []},
+            {"key": "SMTP_PASSWORD", "label": "App-specific password", "secure": true, "default": "", "help": "Not your account password.", "info": "App-specific password from your provider.", "links": []},
+            {"key": "ALERT_FROM", "label": "From address", "secure": false, "default": "", "help": "Often must match SMTP_USER.", "info": "From header on alerts.", "links": []},
+            {"key": "ALERT_TO", "label": "Alert recipient", "secure": false, "default": "", "help": null, "info": "Inbox for alerts.", "links": []}
           ]
         },
         {
-          "title": "Topology",
+          "title": "No-IP far-end updater",
+          "group": "noip",
+          "script": "/opt/tunnel-monitor/noip-updater/noip-mac.zsh",
+          "docsURL": "https://github.com/roto31/UniFi-Tunnel-Monitor/wiki/No-IP-Far-End-Updater",
+          "links": [{"title": "Wiki: No-IP", "url": "https://github.com/roto31/UniFi-Tunnel-Monitor/wiki/No-IP-Far-End-Updater"}],
           "fields": [
-            {"key": "REMOTE_LAN_IP", "label": "Remote LAN gateway (over tunnel)", "secure": false, "default": "", "help": null},
-            {"key": "REMOTE_WAN_IP", "label": "Remote public IP (expected)", "secure": false, "default": "", "help": null},
-            {"key": "REMOTE_DDNS", "label": "DDNS hostname", "secure": false, "default": "", "help": null}
-          ]
-        },
-        {
-          "title": "Router dedup (SSH)",
-          "fields": [
-            {"key": "ROUTER_HOST", "label": "Router LAN IP (SSH)", "secure": false, "default": "REPLACE_WITH_ROUTER_LAN_IP", "help": "UniFi / gateway running the sibling monitor."},
-            {"key": "ROUTER_USER", "label": "SSH user", "secure": false, "default": "REPLACE_WITH_ROUTER_SSH_USER", "help": null},
-            {"key": "ROUTER_KEY", "label": "SSH private key path", "secure": false, "default": "/opt/tunnel-monitor/.ssh/id_ed25519", "help": null},
-            {"key": "ROUTER_STATE_PATH", "label": "Remote state file path", "secure": false, "default": "/data/tunnel-monitor/state", "help": null}
-          ]
-        },
-        {
-          "title": "Tuning & subjects",
-          "fields": [
-            {"key": "SUBJECT_PREFIX", "label": "Email subject prefix", "secure": false, "default": "[MAC]", "help": null},
-            {"key": "FAILURE_THRESHOLD", "label": "Failures before alert", "secure": false, "default": "3", "help": null},
-            {"key": "PING_COUNT", "label": "Pings per check", "secure": false, "default": "3", "help": null},
-            {"key": "PING_TIMEOUT", "label": "Ping timeout (seconds)", "secure": false, "default": "2", "help": null},
-            {"key": "NOTIFY_SOUND_DOWN", "label": "Banner sound (down)", "secure": false, "default": "Glass", "help": null},
-            {"key": "NOTIFY_SOUND_RECOVERY", "label": "Banner sound (recovery)", "secure": false, "default": "Hero", "help": null}
-          ]
-        },
-        {
-          "title": "Spoke policy route (optional)",
-          "fields": [
-            {"key": "SPOKE_POLICY_ENABLED", "label": "Watch spoke policy route", "secure": false, "toggle": true, "default": "false", "help": "Off leaves checks identical to 1.3.1."},
-            {"key": "SPOKE_HOST", "label": "Spoke gateway IP", "secure": false, "default": "", "help": "LAN gateway at the spoke, reachable through the tunnel."},
-            {"key": "SPOKE_USER", "label": "Spoke SSH user", "secure": false, "default": "root", "help": null},
-            {"key": "SPOKE_KEY", "label": "Spoke SSH key path", "secure": false, "default": "/opt/tunnel-monitor/.ssh/id_ed25519", "help": null},
-            {"key": "SPOKE_POLICY_STATE_PATH", "label": "Policy-state path", "secure": false, "default": "/data/tunnel-monitor/policy-state", "help": null},
-            {"key": "SPOKE_POLICY_LABEL", "label": "Policy route label", "secure": false, "default": "Spoke policy route", "help": null},
-            {"key": "SPOKE_POLICY_SOURCE_CIDR", "label": "Policy source prefix", "secure": false, "default": "", "help": "IPv4 prefix the spoke policy route sends through the tunnel."}
+            {"key": "NOIP_HOST", "label": "Far-end DDNS hostname", "secure": false, "default": "", "help": null, "info": "No-IP hostname for the far site.", "links": []},
+            {"key": "NOIP_CONSOLE", "label": "Far-end console name", "secure": false, "default": "", "help": null, "info": "Site Manager console name.", "links": []},
+            {"key": "NOIP_API_KEY", "label": "Site Manager API key", "secure": true, "default": "", "help": null, "info": "UniFi Site Manager API key.", "links": []},
+            {"key": "NOIP_USER", "label": "No-IP DDNS Key username", "secure": false, "default": "", "help": null, "info": "DDNS Key username.", "links": []},
+            {"key": "NOIP_PASS", "label": "No-IP DDNS Key password", "secure": true, "default": "", "help": null, "info": "DDNS Key password.", "links": []},
+            {"key": "NOIP_EMAIL", "label": "Contact email", "secure": false, "default": "", "help": null, "info": "Contact email for No-IP User-Agent.", "links": []}
           ]
         }
       ]
