@@ -11,9 +11,20 @@ Bundled data: [`datasets/bundle-manifest.json`](../datasets/bundle-manifest.json
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-11-29
+
+### Added
+
+- Signed `.pkg` ships optional [No-IP far-end updater](noip-updater/README.md) at `/opt/tunnel-monitor/noip-updater/` (script + README). Run `zsh /opt/tunnel-monitor/noip-updater/noip-mac.zsh install` yourself; keys stay under `~/Library/Application Support/noip-farend/`. See [setup](../docs/tunnel-monitor/03-setup-installation.md#optional-remote-wan-ip-file) and [wiki](https://github.com/roto31/UniFi-Tunnel-Monitor/wiki/No-IP-Far-End-Updater).
+
 ### Docs
 
-- Published optional [No-IP far-end updater](noip-updater/README.md) under `mac/noip-updater/` (keys stay on the Mac). Linked from [setup / installation](../docs/tunnel-monitor/03-setup-installation.md#optional-remote-wan-ip-file) and the [docs index](../docs/README.md).
+- [Release notes](../docs/release-notes/v1.8.0.md) — Docs & wiki links for this release.
+- Prior release notes (1.5.0–1.7.0) now include the same Docs & wiki section pattern.
+
+### Build
+
+- `build/build-pkg.sh` stages `mac/noip-updater/` into the package; `postinstall` sets permissions; welcome HTML lists the companion.
 
 ## [1.7.0] - 2026-11-29
 

@@ -129,6 +129,19 @@
         "assets-car": "liquid-glass-v1"
       },
       "notes": "Optional REMOTE_WAN_IP_FILE, TARGET_ROUTED_VIA_VPN advisory, verify Gate 5 accepts 1.4.0+, sanitization CI. Continues the public 1.x line (not Universal 2.0)."
+    },
+    {
+      "sequence": 11,
+      "version": "1.8.0",
+      "tag": "v1.8.0",
+      "folder": "11-v1.8.0",
+      "released": "2026-11-29",
+      "dataRevision": {
+        "wizard-fields": "public-v3",
+        "app-icon": "liquid-glass-v1",
+        "assets-car": "liquid-glass-v1"
+      },
+      "notes": "Pkg ships optional No-IP far-end updater under /opt/tunnel-monitor/noip-updater/; interactive install only. Release notes link wiki + docs."
     }
   ]
 }

@@ -51,10 +51,15 @@ chmod 0755 "${INSTALL_DIR}"
 for f in monitor.sh notify.sh tunnel-check; do
     [[ -f "${INSTALL_DIR}/${f}" ]] && chmod 0755 "${INSTALL_DIR}/${f}"
 done
-for f in send-email.sh ssh-udr7-state.sh; do
+for f in send-email.sh ssh-udr7-state.sh ssh-router-state.sh; do
     [[ -f "${INSTALL_DIR}/${f}" ]] && chmod 0750 "${INSTALL_DIR}/${f}"
 done
 [[ -f "${INSTALL_DIR}/config.env.template" ]] && chmod 0644 "${INSTALL_DIR}/config.env.template"
+if [[ -d "${INSTALL_DIR}/noip-updater" ]]; then
+    chmod 0755 "${INSTALL_DIR}/noip-updater"
+    [[ -f "${INSTALL_DIR}/noip-updater/noip-mac.zsh" ]] && chmod 0755 "${INSTALL_DIR}/noip-updater/noip-mac.zsh"
+    [[ -f "${INSTALL_DIR}/noip-updater/README.md" ]] && chmod 0644 "${INSTALL_DIR}/noip-updater/README.md"
+fi
 
 # Seed config.env from template if absent (after restore).
 if [[ ! -f "${INSTALL_DIR}/config.env" && -f "${INSTALL_DIR}/config.env.template" ]]; then
