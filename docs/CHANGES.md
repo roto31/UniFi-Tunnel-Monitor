@@ -1,5 +1,15 @@
 # Changes log (operator)
 
+## 2026-11-29 — Public release 1.8.0
+
+**What was done:** Versioned public **1.8.0**. Signed `.pkg` stages `mac/noip-updater/` into `/opt/tunnel-monitor/noip-updater/` (no auto-enable). Release notes for 1.5.0–1.8.0 include Docs & wiki sections. Welcome HTML and setup docs updated.
+
+**Files changed:** `build/build-pkg.sh`, `build/scripts/postinstall`, `build/Resources/welcome.html`, `mac/noip-updater/README.md`, `mac/CHANGELOG.md`, `docs/release-notes/v1.{5,6,7,8}.0.md`, `docs/README.md`, `docs/tunnel-monitor/03-setup-installation.md`, `datasets/bundle-manifest.json`, `docs/CHANGES.md`.
+
+**Verified by:** `zsh -n mac/noip-updater/noip-mac.zsh`; `bash scripts/check-sanitized.sh`; tag `v1.8.0` release workflow (signed + notarized pkg).
+
+**Rollback:** Reinstall `Tunnel-Monitor-1.7.0.pkg`. Optional: `zsh /opt/tunnel-monitor/noip-updater/noip-mac.zsh remove` if 1.8.0 install was run.
+
 ## 2026-11-29 — Publish No-IP far-end updater
 
 **What was done:** Published the optional No-IP far-end updater under `mac/noip-updater/` (script + README). Reversed prior “not published / private operator docs only” wording in `README.md` and `docs/README.md`. Linked from setup (`optional-remote-wan-ip-file`). Appended Unreleased docs note in `mac/CHANGELOG.md`. Operator copy filed in private repo `UniFi-Tunnel-Monitor-Private`. Wiki deferred until PRs merge.

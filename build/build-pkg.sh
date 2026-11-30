@@ -7,6 +7,7 @@
 # Layout staged into the .pkg:
 #   /Applications/Tunnel Monitor.app          ← built by build-app.sh
 #   /opt/tunnel-monitor/*                     ← from payload/opt/tunnel-monitor/
+#   /opt/tunnel-monitor/noip-updater/*        ← from mac/noip-updater/ (optional)
 #   /Library/LaunchDaemons/com.ruter.tunnel-monitor.plist
 #   /Library/Application Support/Tunnel Monitor/
 #       payload/SwiftBar/tunnel-monitor.30s.sh   (deployed to user by postinstall)
@@ -144,6 +145,20 @@ for f in monitor.sh notify.sh send-email.sh "${SSH_STATE_SCRIPT}" tunnel-check c
     fi
     cp "${src}" "${STAGE_DIR}/opt/tunnel-monitor/${f}"
 done
+
+# Optional No-IP far-end updater (script only; keys via interactive install)
+NOIP_SRC="${ROOT_DIR}/mac/noip-updater"
+if [[ -d "${NOIP_SRC}" ]]; then
+    mkdir -p "${STAGE_DIR}/opt/tunnel-monitor/noip-updater"
+    cp "${NOIP_SRC}/noip-mac.zsh" "${STAGE_DIR}/opt/tunnel-monitor/noip-updater/noip-mac.zsh"
+    chmod 0755 "${STAGE_DIR}/opt/tunnel-monitor/noip-updater/noip-mac.zsh"
+    if [[ -f "${NOIP_SRC}/README.md" ]]; then
+        cp "${NOIP_SRC}/README.md" "${STAGE_DIR}/opt/tunnel-monitor/noip-updater/README.md"
+        chmod 0644 "${STAGE_DIR}/opt/tunnel-monitor/noip-updater/README.md"
+    fi
+else
+    yellow "WARN: mac/noip-updater missing — pkg will not include No-IP companion"
+fi
 
 # LaunchDaemon plist
 cp "${PAYLOAD_DIR}/LaunchDaemons/${LAUNCHDAEMON_PLIST}" \

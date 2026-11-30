@@ -8,11 +8,21 @@ Keeps the far site's No-IP record current from a Mac at your own site, with no a
 
 ## Use
 
+From a git checkout:
+
 ```zsh
 zsh noip-mac.zsh install   # prompts for hostname, console name and keys
 zsh noip-mac.zsh status
 zsh noip-mac.zsh remove
 ```
+
+After installing **Tunnel Monitor.pkg** (1.8.0+), the same script is on disk:
+
+```zsh
+zsh /opt/tunnel-monitor/noip-updater/noip-mac.zsh install
+```
+
+The package does **not** enable the updater or store keys. `install` is interactive and writes only under your home folder.
 
 Keys are stored only on your Mac, readable only by you, in `~/Library/Application Support/noip-farend/`. Never commit them.
 
