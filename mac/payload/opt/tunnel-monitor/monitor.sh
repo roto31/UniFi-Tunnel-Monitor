@@ -123,6 +123,9 @@ load_config() {
     SPOKE_KEY="${SPOKE_KEY:-/opt/tunnel-monitor/.ssh/id_ed25519}"
     SPOKE_POLICY_STATE_PATH="${SPOKE_POLICY_STATE_PATH:-/data/tunnel-monitor/policy-state}"
     SPOKE_POLICY_LABEL="${SPOKE_POLICY_LABEL:-Spoke policy route}"
+    SPOKE_MONITOR_ENABLED="${SPOKE_MONITOR_ENABLED:-false}"
+    HUB_GATEWAY_LABEL="${HUB_GATEWAY_LABEL:-Hub gateway}"
+    SPOKE_GATEWAY_LABEL="${SPOKE_GATEWAY_LABEL:-Spoke gateway}"
     apply_wan_file
 }
 
@@ -338,6 +341,173 @@ read_spoke_state() {
     fi
 }
 
+# Read-only: state of the sibling monitor on the spoke gateway (opt-in).
+# Never changes diagnosis or email.
+SPOKE_MON_REACHABLE=null
+SPOKE_MON_STATE=""
+SPOKE_MON_CHECKED=""
+
+read_spoke_monitor() {
+    SPOKE_MON_REACHABLE=null
+    SPOKE_MON_STATE=""
+    SPOKE_MON_CHECKED=""
+    [[ "${SPOKE_MONITOR_ENABLED:-false}" == "true" && "${OK_TUNNEL}" == "true" ]] || return 0
+    SPOKE_MON_CHECKED="$(date '+%Y-%m-%dT%H:%M:%S%z')"
+    local out
+    if ! out="$(ssh -o BatchMode=yes -o ConnectTimeout=5 -o ServerAliveInterval=3 \
+            -o ServerAliveCountMax=2 -o StrictHostKeyChecking=accept-new \
+            -o UserKnownHostsFile="${SCRIPT_DIR}/.ssh/known_hosts" \
+            -i "${SPOKE_KEY:-${SCRIPT_DIR}/.ssh/id_ed25519}" \
+            "${SPOKE_USER:-root}@${SPOKE_HOST:-}" \
+            'if systemctl is-active --quiet tunnel-monitor.timer; then cat /data/tunnel-monitor/state; elif [ -f /data/tunnel-monitor/state ]; then echo STOPPED; else echo MISSING; fi' \
+            2>/dev/null)"; then
+        SPOKE_MON_REACHABLE=false
+        return 0
+    fi
+    out="$(printf '%s' "${out}" | tr -d '[:space:]')"
+    if [[ "${out}" =~ ^[0-9]+:(UP|DOWN)$ || "${out}" == "STOPPED" || "${out}" == "MISSING" ]]; then
+        SPOKE_MON_REACHABLE=true
+        SPOKE_MON_STATE="${out}"
+    else
+        SPOKE_MON_REACHABLE=false
+    fi
+}
+
+# Read-only Gateway add-ons. Never changes diagnosis, dedup, or email.
+# Unreadable fields stay unknown (JSON null) — never a false DOWN.
+HUB_TM_RUNNING=""
+HUB_TM_RESULT=""
+HUB_TM_LAST=""
+HUB_WAN_ANSWERS=""
+SPOKE_TM_RUNNING=""
+SPOKE_TM_RESULT=""
+SPOKE_TM_LAST=""
+SPOKE_POLICY_INSTALLED=""
+SPOKE_POLICY_RESULT=""
+
+ssh_monitor_batch() {
+    local key="$1" dest="$2" remote="$3"
+    ssh -o BatchMode=yes -o ConnectTimeout=5 -o ServerAliveInterval=3 \
+        -o ServerAliveCountMax=2 -o StrictHostKeyChecking=accept-new \
+        -o UserKnownHostsFile="${SCRIPT_DIR}/.ssh/known_hosts" \
+        -i "${key}" "${dest}" "${remote}" 2>/dev/null
+}
+
+json_tri_bool() {
+    case "${1:-}" in
+        true)  printf '%s' true ;;
+        false) printf '%s' false ;;
+        *)     printf '%s' null ;;
+    esac
+}
+
+read_gateway_addons() {
+    HUB_TM_RUNNING=""
+    HUB_TM_RESULT=""
+    HUB_TM_LAST=""
+    HUB_WAN_ANSWERS=""
+    SPOKE_TM_RUNNING=""
+    SPOKE_TM_RESULT=""
+    SPOKE_TM_LAST=""
+    SPOKE_POLICY_INSTALLED=""
+    SPOKE_POLICY_RESULT=""
+
+    local router_host="${ROUTER_HOST:-${UDR7_HOST:-}}"
+    local router_user="${ROUTER_USER:-${UDR7_USER:-root}}"
+    local router_key="${ROUTER_KEY:-${UDR7_KEY:-${SCRIPT_DIR}/.ssh/id_ed25519}}"
+    local hub_out spoke_out line key val
+
+    if [[ -n "${router_host}" && "${router_host}" != REPLACE_WITH_* && -f "${router_key}" ]]; then
+        local hub_remote
+        hub_remote='if systemctl is-active --quiet tunnel-monitor.timer 2>/dev/null; then echo TIMER=active
+elif command -v systemctl >/dev/null 2>&1; then echo TIMER=inactive
+else echo TIMER=
+fi
+if [ -f /data/tunnel-monitor/state ]; then echo STATE=$(tr -d "[:space:]" < /data/tunnel-monitor/state)
+else echo STATE=
+fi
+echo LAST=$(systemctl show -p InactiveExitTimestamp --value tunnel-monitor.service 2>/dev/null | tr -d "[:space:]")'
+        if hub_out="$(ssh_monitor_batch "${router_key}" "${router_user}@${router_host}" "${hub_remote}")"; then
+            while IFS= read -r line || [[ -n "${line}" ]]; do
+                key="${line%%=*}"
+                val="${line#*=}"
+                case "${key}" in
+                    TIMER)
+                        if [[ "${val}" == "active" ]]; then HUB_TM_RUNNING="true"
+                        elif [[ "${val}" == "inactive" ]]; then HUB_TM_RUNNING="false"
+                        fi
+                        ;;
+                    STATE)
+                        if [[ "${val}" =~ ^[0-9]+:(UP|DOWN)$ ]]; then HUB_TM_RESULT="${val}"; fi
+                        ;;
+                    LAST)
+                        if [[ -n "${val}" && "${val}" != "n/a" && "${val}" != "0" ]]; then
+                            HUB_TM_LAST="${val}"
+                        fi
+                        ;;
+                esac
+            done <<< "${hub_out}"
+        fi
+    fi
+
+    if [[ "${OK_TUNNEL}" == "true" && -n "${SPOKE_HOST:-}" && "${SPOKE_HOST}" != REPLACE_WITH_* && -f "${SPOKE_KEY}" ]]; then
+        local spoke_remote
+        spoke_remote='if systemctl is-active --quiet tunnel-monitor.timer 2>/dev/null; then echo TIMER=active
+elif command -v systemctl >/dev/null 2>&1; then echo TIMER=inactive
+else echo TIMER=
+fi
+if [ -f /data/tunnel-monitor/state ]; then echo STATE=$(tr -d "[:space:]" < /data/tunnel-monitor/state)
+else echo STATE=
+fi
+echo LAST=$(systemctl show -p InactiveExitTimestamp --value tunnel-monitor.service 2>/dev/null | tr -d "[:space:]")
+if [ -f /data/tunnel-monitor/policy-state ]; then echo POLICY=$(tr -d "[:space:]" < /data/tunnel-monitor/policy-state)
+else echo POLICY=
+fi
+WAN=
+if [ -f /data/tunnel-monitor/config.env ]; then
+  TGT=$(awk -F= "/^REMOTE_WAN_IP=|^REMOTE_DDNS=/{gsub(/\"/,\"\"); print \$2}" /data/tunnel-monitor/config.env | grep -v "^REPLACE_WITH_" | grep -v "^$" | head -1)
+  if [ -n "$TGT" ]; then
+    if ping -c 1 -W 2 "$TGT" >/dev/null 2>&1; then WAN=yes; else WAN=no; fi
+  fi
+fi
+echo WANPING=$WAN'
+        if spoke_out="$(ssh_monitor_batch "${SPOKE_KEY}" "${SPOKE_USER}@${SPOKE_HOST}" "${spoke_remote}")"; then
+            while IFS= read -r line || [[ -n "${line}" ]]; do
+                key="${line%%=*}"
+                val="${line#*=}"
+                case "${key}" in
+                    TIMER)
+                        if [[ "${val}" == "active" ]]; then SPOKE_TM_RUNNING="true"
+                        elif [[ "${val}" == "inactive" ]]; then SPOKE_TM_RUNNING="false"
+                        fi
+                        ;;
+                    STATE)
+                        if [[ "${val}" =~ ^[0-9]+:(UP|DOWN)$ ]]; then SPOKE_TM_RESULT="${val}"; fi
+                        ;;
+                    LAST)
+                        if [[ -n "${val}" && "${val}" != "n/a" && "${val}" != "0" ]]; then
+                            SPOKE_TM_LAST="${val}"
+                        fi
+                        ;;
+                    POLICY)
+                        if [[ "${val}" =~ ^[0-9]+:(UP|DOWN)$ ]]; then
+                            SPOKE_POLICY_INSTALLED="true"
+                            SPOKE_POLICY_RESULT="${val}"
+                        elif [[ -z "${val}" ]]; then
+                            SPOKE_POLICY_INSTALLED="false"
+                        fi
+                        ;;
+                    WANPING)
+                        if [[ "${val}" == "yes" ]]; then HUB_WAN_ANSWERS="true"
+                        elif [[ "${val}" == "no" ]]; then HUB_WAN_ANSWERS="false"
+                        fi
+                        ;;
+                esac
+            done <<< "${spoke_out}"
+        fi
+    fi
+}
+
 build_advisories() {
     ADVISORIES=""
     if [[ "${SPOKE_POLICY_ENABLED}" != "true" || "${OK_TUNNEL}" != "true" ]]; then
@@ -499,6 +669,64 @@ diagnosis_short_line() {
 }
 
 # -----------------------------------------------------------------------------
+# Site summary (display only — raw checks, never diagnosis)
+# -----------------------------------------------------------------------------
+# Sets SITE_SUMMARY_HOME / REMOTE / TUNNEL / HEADLINE / SUBTITLE.
+# First-match headline: home offline → remote offline → VPN down (remote Online) →
+# remote unknown → Tunnel UP.
+
+SITE_SUMMARY_HOME=""
+SITE_SUMMARY_REMOTE=""
+SITE_SUMMARY_TUNNEL=""
+SITE_SUMMARY_HEADLINE=""
+SITE_SUMMARY_SUBTITLE=""
+
+compute_site_summary() {
+    local home remote tunnel headline subtitle=""
+
+    if [[ "${OK_OUR_INTERNET}" == "true" ]]; then
+        home="Online"
+    else
+        home="Offline"
+    fi
+
+    if [[ "${OK_TUNNEL}" == "true" || "${OK_REMOTE_WAN}" == "true" ]]; then
+        remote="Online"
+    elif [[ "${home}" == "Online" && "${OK_TUNNEL}" != "true" && "${OK_REMOTE_WAN}" != "true" && "${OK_DNS_MATCH}" == "true" ]]; then
+        remote="Offline"
+    else
+        remote="Unknown"
+    fi
+
+    if [[ "${home}" == "Offline" ]]; then
+        tunnel="Unknown"
+    elif [[ "${OK_TUNNEL}" == "true" ]]; then
+        tunnel="Up"
+    else
+        tunnel="Down"
+    fi
+
+    if [[ "${home}" == "Offline" ]]; then
+        headline="Home internet offline"
+    elif [[ "${remote}" == "Offline" ]]; then
+        headline="Remote site offline"
+        subtitle="power or internet"
+    elif [[ "${tunnel}" == "Down" && "${remote}" == "Online" ]]; then
+        headline="VPN tunnel down"
+    elif [[ "${remote}" == "Unknown" ]]; then
+        headline="Remote status unknown"
+    else
+        headline="Tunnel UP"
+    fi
+
+    SITE_SUMMARY_HOME="${home}"
+    SITE_SUMMARY_REMOTE="${remote}"
+    SITE_SUMMARY_TUNNEL="${tunnel}"
+    SITE_SUMMARY_HEADLINE="${headline}"
+    SITE_SUMMARY_SUBTITLE="${subtitle}"
+}
+
+# -----------------------------------------------------------------------------
 # State file (JSON)
 # -----------------------------------------------------------------------------
 
@@ -570,6 +798,8 @@ write_state() {
     local rwan_lat="${LATENCY_REMOTE_WAN:-}"
     local our_lat="${LATENCY_OUR_INTERNET:-}"
 
+    compute_site_summary
+
     if ! jq -n \
         --arg ts "${checked_at}" \
         --arg alert_state "${alert_state}" \
@@ -599,6 +829,27 @@ write_state() {
         --argjson spoke_checked "${spoke_checked_json}" \
         --argjson remote_wan_observed "${observed_json}" \
         --argjson advisories "${advisories_json}" \
+        --arg smon_enabled "${SPOKE_MONITOR_ENABLED:-false}" \
+        --argjson smon_reachable "${SPOKE_MON_REACHABLE:-null}" \
+        --arg smon_state "${SPOKE_MON_STATE:-}" \
+        --arg smon_checked "${SPOKE_MON_CHECKED:-}" \
+        --arg hub_label "${HUB_GATEWAY_LABEL:-Hub gateway}" \
+        --arg spoke_label "${SPOKE_GATEWAY_LABEL:-Spoke gateway}" \
+        --argjson hub_tm_running "$(json_tri_bool "${HUB_TM_RUNNING}")" \
+        --arg hub_tm_result "${HUB_TM_RESULT:-}" \
+        --arg hub_tm_last "${HUB_TM_LAST:-}" \
+        --argjson hub_wan "$(json_tri_bool "${HUB_WAN_ANSWERS}")" \
+        --argjson spoke_tm_running "$(json_tri_bool "${SPOKE_TM_RUNNING}")" \
+        --arg spoke_tm_result "${SPOKE_TM_RESULT:-}" \
+        --arg spoke_tm_last "${SPOKE_TM_LAST:-}" \
+        --argjson spoke_pol_inst "$(json_tri_bool "${SPOKE_POLICY_INSTALLED}")" \
+        --arg spoke_pol_result "${SPOKE_POLICY_RESULT:-}" \
+        --arg spoke_pol_label "${SPOKE_POLICY_LABEL:-Spoke policy route}" \
+        --arg ss_home "${SITE_SUMMARY_HOME}" \
+        --arg ss_remote "${SITE_SUMMARY_REMOTE}" \
+        --arg ss_tunnel "${SITE_SUMMARY_TUNNEL}" \
+        --arg ss_headline "${SITE_SUMMARY_HEADLINE}" \
+        --arg ss_subtitle "${SITE_SUMMARY_SUBTITLE}" \
         '{
             timestamp: $ts,
             alert_state: $alert_state,
@@ -617,6 +868,13 @@ write_state() {
             last_alert_sent_at:    (if $last_alert    == "" then null else $last_alert    end),
             last_recovery_sent_at: (if $last_recovery == "" then null else $last_recovery end),
             diagnosis: $diagnosis,
+            site_summary: {
+                home: $ss_home,
+                remote: $ss_remote,
+                tunnel: $ss_tunnel,
+                headline: $ss_headline,
+                subtitle: (if $ss_subtitle == "" then null else $ss_subtitle end)
+            },
             spoke_policy: {
                 enabled: $spoke_enabled,
                 reachable: $spoke_reachable,
@@ -625,7 +883,39 @@ write_state() {
                 checked_at: $spoke_checked
             },
             remote_wan_observed: $remote_wan_observed,
-            advisories: $advisories
+            advisories: $advisories,
+            spoke_monitor: {
+                enabled:    ($smon_enabled == "true"),
+                reachable:  $smon_reachable,
+                state:      (if $smon_state   == "" then null else $smon_state   end),
+                checked_at: (if $smon_checked == "" then null else $smon_checked end)
+            },
+            gateway_addons: {
+                hub_label: $hub_label,
+                spoke_label: $spoke_label,
+                hub: {
+                    tunnel_monitor: {
+                        running: $hub_tm_running,
+                        last_result: (if $hub_tm_result == "" then null else $hub_tm_result end),
+                        last_run_at: (if $hub_tm_last == "" then null else $hub_tm_last end)
+                    },
+                    wan_ping: {
+                        answers: $hub_wan
+                    }
+                },
+                spoke: {
+                    tunnel_monitor: {
+                        running: $spoke_tm_running,
+                        last_result: (if $spoke_tm_result == "" then null else $spoke_tm_result end),
+                        last_run_at: (if $spoke_tm_last == "" then null else $spoke_tm_last end)
+                    },
+                    policy_route: {
+                        installed: $spoke_pol_inst,
+                        last_result: (if $spoke_pol_result == "" then null else $spoke_pol_result end),
+                        label: $spoke_pol_label
+                    }
+                }
+            }
         }' > "${tmp}" 2>/dev/null; then
         log_error "failed to render state.json"
         rm -f "${tmp}"
@@ -797,6 +1087,8 @@ cmd_check() {
     run_health_checks
     read_router_state
     read_spoke_state
+    read_spoke_monitor
+    read_gateway_addons
     build_advisories
     check_target_route
 
@@ -877,10 +1169,17 @@ cmd_diagnose() {
     run_health_checks
     read_router_state
     read_spoke_state
+    read_spoke_monitor
+    read_gateway_addons
     build_advisories
     local diagnosis; diagnosis="$(diagnose)"
+    compute_site_summary
     cat <<EOF
 Diagnosis:        ${diagnosis}
+Site summary:     ${SITE_SUMMARY_HEADLINE}${SITE_SUMMARY_SUBTITLE:+ (${SITE_SUMMARY_SUBTITLE})}
+  Home site:      ${SITE_SUMMARY_HOME}
+  Remote site:    ${SITE_SUMMARY_REMOTE}
+  VPN tunnel:     ${SITE_SUMMARY_TUNNEL}
 Tunnel ping:      ok=${OK_TUNNEL}       latency=${LATENCY_TUNNEL:-n/a} ms
 Remote WAN ping:  ok=${OK_REMOTE_WAN}   latency=${LATENCY_REMOTE_WAN:-n/a} ms
 Our internet:     ok=${OK_OUR_INTERNET} latency=${LATENCY_OUR_INTERNET:-n/a} ms

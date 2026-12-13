@@ -71,5 +71,24 @@ if grep -q 'SMTP_USER="already-set@example.com"' "${TMP}"; then pass "filled val
 else fail "preserve" "SMTP_USER was overwritten"; fi
 if grep -q 'should-not-overwrite' "${TMP}"; then fail "preserve" "overwrite happened"; else pass "no overwrite of filled key"; fi
 
+printf '%s>> Gate: merge missing template keys%s\n' "${BOLD}${CYAN}" "${RESET}"
+TMP2="$(mktemp)"
+printf 'SMTP_USER="keep@example.com"\n' > "${TMP2}"
+TPL="$(mktemp)"
+printf 'SMTP_USER="REPLACE_WITH_SMTP_USERNAME"\nSPOKE_MONITOR_ENABLED="false"\nHUB_GATEWAY_LABEL="Hub gateway"\n' > "${TPL}"
+# shellcheck disable=SC1091
+while IFS= read -r line || [[ -n "${line}" ]]; do
+    [[ "${line}" =~ ^[A-Z_][A-Z0-9_]+= ]] || continue
+    key="${line%%=*}"
+    if ! grep -qE "^${key}=" "${TMP2}"; then
+        printf '\n%s\n' "${line}" >> "${TMP2}"
+    fi
+done < "${TPL}"
+if grep -q 'SMTP_USER="keep@example.com"' "${TMP2}"; then pass "merge keeps filled key"
+else fail "merge-keep" "filled key changed"; fi
+if grep -q 'SPOKE_MONITOR_ENABLED="false"' "${TMP2}"; then pass "merge adds missing key"
+else fail "merge-add" "missing key not appended"; fi
+rm -f "${TMP2}" "${TPL}"
+
 rm -f "${TMP}"
 summary

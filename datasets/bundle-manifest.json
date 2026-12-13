@@ -155,6 +155,19 @@
         "assets-car": "liquid-glass-v1"
       },
       "notes": "Guided setup popovers/links, No-IP pane + --non-interactive stdin, walkthrough.sh in pkg and install scripts."
+    },
+    {
+      "sequence": 13,
+      "version": "1.9.1",
+      "tag": "v1.9.1",
+      "folder": "13-v1.9.1",
+      "released": "2026-12-13",
+      "dataRevision": {
+        "wizard-fields": "public-v4-guided",
+        "app-icon": "liquid-glass-v1",
+        "assets-car": "liquid-glass-v1"
+      },
+      "notes": "Gateway add-ons card, SPOKE_MONITOR_ENABLED, named gateway labels, signing by hash, skip wizards on configured installs."
     }
   ]
 }

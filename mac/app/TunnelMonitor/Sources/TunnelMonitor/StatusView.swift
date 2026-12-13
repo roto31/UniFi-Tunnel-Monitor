@@ -19,6 +19,7 @@ struct DashboardView: View {
             .modifier(TMUnifiedToolbarModifier())
         }
         .onAppear {
+            ConfiguredInstall.skipWizardsIfConfigured()
             if !SetupWizardState.hasCompleted {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                     shell.requestSetupWizard(guided: false)

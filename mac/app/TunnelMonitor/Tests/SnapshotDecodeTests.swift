@@ -1,4 +1,5 @@
 import XCTest
+import SwiftUI
 @testable import TunnelMonitor
 
 final class SnapshotDecodeTests: XCTestCase {
@@ -6,10 +7,14 @@ final class SnapshotDecodeTests: XCTestCase {
         let snapshot = try decodeFixture("state-1.3.1.json")
         XCTAssertEqual(snapshot.diagnosis, "HEALTHY")
         XCTAssertNil(snapshot.spoke_policy)
+        XCTAssertNil(snapshot.spoke_monitor)
+        XCTAssertNil(snapshot.gateway_addons)
+        XCTAssertNil(snapshot.site_summary)
         XCTAssertNil(snapshot.remote_wan_observed)
         XCTAssertEqual(snapshot.advisories, [])
         let presentation = StatusPresentation.from(snapshot: snapshot)
         XCTAssertEqual(presentation.trafficLight, .green)
+        XCTAssertEqual(presentation.headline, "Tunnel UP")
     }
 
     func testDecodes140FixtureWithAdvisories() throws {
@@ -64,6 +69,60 @@ final class SnapshotDecodeTests: XCTestCase {
         XCTAssertTrue(presentation.issues.contains {
             $0.id == "advisory_FUTURE_UNKNOWN_CODE" && $0.message == "FUTURE_UNKNOWN_CODE"
         })
+    }
+
+    func testGatewayAddonsUnknownNeverRed() {
+        let unknownMon = GatewayAddonPresentation.tunnelMonitor(running: nil, lastResult: nil, lastRun: nil)
+        XCTAssertEqual(unknownMon.text, "unknown")
+        XCTAssertEqual(unknownMon.color, Color.gray)
+        let wan = GatewayAddonPresentation.wanPing(answers: nil)
+        XCTAssertEqual(wan.text, "unknown")
+        XCTAssertEqual(wan.color, Color.gray)
+        let policy = GatewayAddonPresentation.policyRoute(installed: nil, lastResult: nil)
+        XCTAssertEqual(policy.text, "unknown")
+        XCTAssertEqual(policy.color, Color.gray)
+    }
+
+    func testGatewayAddonsUpRunningAndWanYes() {
+        let mon = GatewayAddonPresentation.tunnelMonitor(running: true, lastResult: "0:UP", lastRun: nil)
+        XCTAssertTrue(mon.text.contains("Running"))
+        XCTAssertEqual(mon.color, Color.green)
+        XCTAssertEqual(GatewayAddonPresentation.wanPing(answers: true).color, Color.green)
+        XCTAssertEqual(GatewayAddonPresentation.policyRoute(installed: true, lastResult: "0:UP").color, Color.green)
+    }
+
+    func testGatewayAddonsStoppedMissingUnreachableDisplay() {
+        let stopped = GatewayAddonPresentation.tunnelMonitor(running: false, lastResult: "0:UP", lastRun: nil)
+        XCTAssertTrue(stopped.text.contains("Not running"))
+        XCTAssertNotEqual(stopped.color, Color.red)
+        let missing = GatewayAddonPresentation.policyRoute(installed: false, lastResult: nil)
+        XCTAssertEqual(missing.text, "Not installed")
+        XCTAssertEqual(missing.color, Color.gray)
+        let wanNo = GatewayAddonPresentation.wanPing(answers: false)
+        XCTAssertEqual(wanNo.text, "no")
+        XCTAssertNotEqual(wanNo.color, Color.red)
+    }
+
+    func testDecodesGatewayAddonsBlock() throws {
+        let raw = try fixtureData("state-1.4.0.json")
+        var object = try JSONSerialization.jsonObject(with: raw) as! [String: Any]
+        object["gateway_addons"] = [
+            "hub_label": "Hub gateway",
+            "spoke_label": "Spoke gateway",
+            "hub": [
+                "tunnel_monitor": ["running": true, "last_result": "0:UP"],
+                "wan_ping": ["answers": true]
+            ],
+            "spoke": [
+                "tunnel_monitor": ["running": true, "last_result": "0:UP", "last_run_at": "n/a"],
+                "policy_route": ["installed": true, "last_result": "0:UP", "label": "Spoke policy route"]
+            ]
+        ]
+        let data = try JSONSerialization.data(withJSONObject: object)
+        let snapshot = try JSONDecoder().decode(Snapshot.self, from: data)
+        XCTAssertEqual(snapshot.gateway_addons?.spoke_label, "Spoke gateway")
+        XCTAssertEqual(snapshot.gateway_addons?.hub?.wan_ping?.answers, true)
+        XCTAssertEqual(snapshot.diagnosis, "HEALTHY")
     }
 
     private func decodeFixture(_ name: String) throws -> Snapshot {

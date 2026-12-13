@@ -5,11 +5,12 @@
 # Produces:  build/dist/Tunnel Monitor.app
 #
 # Env vars:
-#   VERSION                       Marketing + bundle version  (default: 1.0.0)
-#   DEVELOPER_ID_APPLICATION      "Developer ID Application: Your Name (TEAMID)"
-#                                 If set, the .app is codesigned with hardened
-#                                 runtime + timestamp. If unset, adhoc-signs the
-#                                 bundle (needed for launch from /Applications).
+#   VERSION                       Marketing version (default: 1.0.0)
+#   BUILD_NUMBER                  CFBundleVersion (default: VERSION)
+#   DEVELOPER_ID_APPLICATION      Identity name or SHA-1 hash. Duplicate names
+#                                 are resolved by hash. Probe-signed first.
+#   REQUIRE_DEVELOPER_ID          If 1, signing failure is fatal (release builds).
+#                                 Local builds fall back to ad-hoc with a warning.
 #   CODESIGN_KEYCHAIN             Optional path to a keychain for --keychain
 #                                 (CI ephemeral keychain; avoids login ACL).
 # =============================================================================
@@ -22,6 +23,7 @@ DIST_DIR="${DIST_DIR:-${ROOT_DIR}/build/dist}"
 APP_BUNDLE="${DIST_DIR}/Tunnel Monitor.app"
 BIN_NAME="TunnelMonitor"
 VERSION="${VERSION:-1.0.0}"
+BUILD_NUMBER="${BUILD_NUMBER:-${VERSION}}"
 
 bold()  { printf '\033[1m%s\033[0m\n'    "$*"; }
 green() { printf '\033[1;32m%s\033[0m\n' "$*"; }
@@ -106,7 +108,7 @@ if [[ "${USE_XCODE}" -eq 1 ]]; then
         ARCHS="arm64 x86_64" \
         ONLY_ACTIVE_ARCH=NO \
         MARKETING_VERSION="${VERSION}" \
-        CURRENT_PROJECT_VERSION="${VERSION}" \
+        CURRENT_PROJECT_VERSION="${BUILD_NUMBER}" \
         build
     XCODE_APP="$(find "${BUILD_ROOT}/DerivedData/Build/Products/Release" -maxdepth 1 -name 'Tunnel Monitor.app' -print -quit)"
     if [[ -z "${XCODE_APP}" || ! -d "${XCODE_APP}" ]]; then
@@ -115,6 +117,8 @@ if [[ "${USE_XCODE}" -eq 1 ]]; then
     fi
     rm -rf "${APP_BUNDLE}"
     cp -R "${XCODE_APP}" "${APP_BUNDLE}"
+    /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${BUILD_NUMBER}" \
+        "${APP_BUNDLE}/Contents/Info.plist" 2>/dev/null || true
     if [[ -f "${APP_SRC}/Resources/AppIcon.icns" ]]; then
         cp "${APP_SRC}/Resources/AppIcon.icns" "${APP_BUNDLE}/Contents/Resources/AppIcon.icns"
     fi
@@ -151,6 +155,8 @@ else
     sed -e "s|__VERSION__|${VERSION}|g" \
         "${APP_SRC}/Resources/Info.plist" \
         > "${APP_BUNDLE}/Contents/Info.plist"
+    /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${BUILD_NUMBER}" \
+        "${APP_BUNDLE}/Contents/Info.plist" 2>/dev/null || true
 
     if [[ -f "${APP_SRC}/Resources/AppIcon.icns" ]]; then
         cp "${APP_SRC}/Resources/AppIcon.icns" "${APP_BUNDLE}/Contents/Resources/AppIcon.icns"
@@ -186,31 +192,9 @@ apply_branding_override TMSpokePolicySectionTitle "${TM_SPOKE_POLICY_TITLE:-}"
 
 step "Phase 3 — codesign"
 ENTITLEMENTS="${ROOT_DIR}/build/TunnelMonitor.entitlements"
-if [[ -n "${DEVELOPER_ID_APPLICATION:-}" ]]; then
-    SIGN_ARGS=(--force --options runtime --timestamp \
-        --sign "${DEVELOPER_ID_APPLICATION}")
-    if [[ -n "${CODESIGN_KEYCHAIN:-}" ]]; then
-        SIGN_ARGS+=(--keychain "${CODESIGN_KEYCHAIN}")
-    fi
-    if [[ -f "${ENTITLEMENTS}" ]]; then
-        SIGN_ARGS+=(--entitlements "${ENTITLEMENTS}")
-    fi
-    if [[ -d "${APP_BUNDLE}/Contents/PlugIns" ]]; then
-        find "${APP_BUNDLE}/Contents/PlugIns" -name '*.appex' -print0 | while IFS= read -r -d '' appex; do
-            WIDGET_ENT="${ROOT_DIR}/app/TunnelMonitorXcode/TunnelMonitorWidget/TunnelMonitorWidget.entitlements"
-            if [[ -f "${WIDGET_ENT}" ]]; then
-                codesign "${SIGN_ARGS[@]}" --entitlements "${WIDGET_ENT}" "${appex}"
-            else
-                codesign "${SIGN_ARGS[@]}" "${appex}"
-            fi
-        done
-    fi
-    codesign "${SIGN_ARGS[@]}" "${APP_BUNDLE}/Contents/MacOS/"*
-    codesign "${SIGN_ARGS[@]}" "${APP_BUNDLE}"
-    codesign --verify --deep --strict --verbose=2 "${APP_BUNDLE}"
-    green "Codesigned with: ${DEVELOPER_ID_APPLICATION}"
-else
-    yellow "DEVELOPER_ID_APPLICATION not set — adhoc-signing bundle (required for /Applications launch)."
+
+adhoc_sign() {
+    yellow "$1"
     ADHOC_ARGS=(--force --deep --sign -)
     if [[ -f "${ENTITLEMENTS}" ]]; then
         ADHOC_ARGS+=(--entitlements "${ENTITLEMENTS}")
@@ -218,6 +202,86 @@ else
     codesign "${ADHOC_ARGS[@]}" "${APP_BUNDLE}"
     codesign --verify --deep --strict "${APP_BUNDLE}"
     green "Adhoc-signed ${APP_BUNDLE}"
+}
+
+resolve_codesign_identity() {
+    local requested="$1"
+    if [[ "${requested}" =~ ^[0-9A-Fa-f]{40}$ ]]; then
+        printf '%s' "${requested}"
+        return 0
+    fi
+    local hashes
+    hashes="$(security find-identity -v -p codesigning 2>/dev/null \
+        | sed -n "s/^ *[0-9]*) \\([0-9A-F]\\{40\\}\\) \"${requested}\".*/\\1/p")"
+    local count
+    count="$(printf '%s\n' "${hashes}" | sed '/^$/d' | wc -l | tr -d ' ')"
+    if [[ "${count}" -eq 0 ]]; then
+        hashes="$(security find-identity -v -p codesigning 2>/dev/null \
+            | sed -n 's/^ *[0-9]*) \([0-9A-F]\{40\}\) "Developer ID Application:.*/\1/p')"
+        count="$(printf '%s\n' "${hashes}" | sed '/^$/d' | wc -l | tr -d ' ')"
+    fi
+    if [[ "${count}" -eq 0 ]]; then
+        return 1
+    fi
+    printf '%s' "$(printf '%s\n' "${hashes}" | sed '/^$/d' | head -n 1)"
+}
+
+if [[ -n "${DEVELOPER_ID_APPLICATION:-}" ]]; then
+    IDENT="$(resolve_codesign_identity "${DEVELOPER_ID_APPLICATION}" || true)"
+    if [[ -z "${IDENT}" ]]; then
+        if [[ "${REQUIRE_DEVELOPER_ID:-0}" == "1" ]]; then
+            red "ERROR: no Developer ID Application identity found (release build)."
+            exit 1
+        fi
+        adhoc_sign "WARN: no Developer ID identity — ad-hoc signing (local build only)."
+    else
+        PROBE="$(mktemp "${TMPDIR:-/tmp}/tm-codesign.XXXXXX")"
+        cp /usr/bin/true "${PROBE}"
+        chmod u+w "${PROBE}"
+        PROBE_OK=0
+        if codesign --force --timestamp --sign "${IDENT}" "${PROBE}" >/dev/null 2>&1; then
+            PROBE_OK=1
+        fi
+        rm -f "${PROBE}"
+        if [[ "${PROBE_OK}" -ne 1 ]]; then
+            if [[ "${REQUIRE_DEVELOPER_ID:-0}" == "1" ]]; then
+                red "ERROR: Developer ID probe-sign failed (errSecInternalComponent / chain). Release builds must not fall back."
+                exit 1
+            fi
+            adhoc_sign "WARN: Developer ID signing failed (ambiguous name, chain, or errSecInternalComponent). Ad-hoc for local builds only."
+        else
+            SIGN_ARGS=(--force --options runtime --timestamp --sign "${IDENT}")
+            if [[ -n "${CODESIGN_KEYCHAIN:-}" ]]; then
+                SIGN_ARGS+=(--keychain "${CODESIGN_KEYCHAIN}")
+            fi
+            if [[ -f "${ENTITLEMENTS}" ]]; then
+                SIGN_ARGS+=(--entitlements "${ENTITLEMENTS}")
+            fi
+            if [[ -d "${APP_BUNDLE}/Contents/PlugIns" ]]; then
+                find "${APP_BUNDLE}/Contents/PlugIns" -name '*.appex' -print0 | while IFS= read -r -d '' appex; do
+                    WIDGET_ENT="${ROOT_DIR}/app/TunnelMonitorXcode/TunnelMonitorWidget/TunnelMonitorWidget.entitlements"
+                    if [[ -f "${WIDGET_ENT}" ]]; then
+                        codesign "${SIGN_ARGS[@]}" --entitlements "${WIDGET_ENT}" "${appex}"
+                    else
+                        codesign "${SIGN_ARGS[@]}" "${appex}"
+                    fi
+                done
+            fi
+            if ! codesign "${SIGN_ARGS[@]}" "${APP_BUNDLE}/Contents/MacOS/"* \
+                || ! codesign "${SIGN_ARGS[@]}" "${APP_BUNDLE}" \
+                || ! codesign --verify --deep --strict --verbose=2 "${APP_BUNDLE}"; then
+                if [[ "${REQUIRE_DEVELOPER_ID:-0}" == "1" ]]; then
+                    red "ERROR: Developer ID codesign failed. Release builds must not fall back."
+                    exit 1
+                fi
+                adhoc_sign "WARN: Developer ID codesign failed. Ad-hoc for local builds only."
+            else
+                green "Codesigned with identity ${IDENT}"
+            fi
+        fi
+    fi
+else
+    adhoc_sign "DEVELOPER_ID_APPLICATION not set — adhoc-signing bundle (required for /Applications launch)."
 fi
 
 if [[ "${ARCHIVE_RELEASE:-1}" == "1" ]] && [[ -x "${ROOT_DIR}/build/archive-release.sh" ]]; then

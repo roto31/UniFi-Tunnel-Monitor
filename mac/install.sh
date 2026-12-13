@@ -191,9 +191,25 @@ install_file "${SRC_OPT}/spoke-policy-check.sh" "${INSTALL_DIR}/spoke-policy-che
 # Always install the template at 0644 (no secrets in it).
 install_file "${SRC_OPT}/config.env.template" "${INSTALL_DIR}/config.env.template" 0644
 
-# Preserve existing config.env on re-runs.
+# Preserve existing config.env on re-runs. Append keys the template gained
+# (never overwrite filled values). Back up first.
+merge_missing_config_keys() {
+    local dest="$1" template="$2"
+    local line key
+    while IFS= read -r line || [[ -n "${line}" ]]; do
+        [[ "${line}" =~ ^[A-Z_][A-Z0-9_]+= ]] || continue
+        key="${line%%=*}"
+        if ! grep -qE "^${key}=" "${dest}"; then
+            printf '\n%s\n' "${line}" >> "${dest}"
+            yellow "Merged missing ${key} into config.env (existing values unchanged)."
+        fi
+    done < "${template}"
+}
+
 if [[ -f "${INSTALL_DIR}/config.env" ]]; then
-    yellow "config.env already exists — leaving it untouched."
+    yellow "config.env already exists — merging new keys only."
+    cp -p "${INSTALL_DIR}/config.env" "${INSTALL_DIR}/config.env.bak.$(date +%Y%m%d%H%M%S)"
+    merge_missing_config_keys "${INSTALL_DIR}/config.env" "${SRC_OPT}/config.env.template"
     chmod 0600 "${INSTALL_DIR}/config.env"
     chown root:wheel "${INSTALL_DIR}/config.env"
 else

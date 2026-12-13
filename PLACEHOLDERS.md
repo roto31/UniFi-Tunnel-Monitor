@@ -29,6 +29,14 @@ live in identifiers and paths.
 | `REPLACE_WITH_SPOKE_GATEWAY_IP`          | Spoke gateway LAN IP, reachable through the tunnel (optional) | `198.51.100.1`                                |
 | `REPLACE_WITH_SPOKE_POLICY_SOURCE_CIDR`  | IPv4 prefix the spoke policy route sends through the tunnel   | `203.0.113.0/24`                                  |
 
+Optional display names (no placeholders; change the default strings on a private install):
+
+| Key | Meaning | Public default |
+|-----|---------|----------------|
+| `HUB_GATEWAY_LABEL` | Heading for the hub rows on the Gateway add-ons card | `Hub gateway` |
+| `SPOKE_GATEWAY_LABEL` | Heading for the spoke rows | `Spoke gateway` |
+| `SPOKE_MONITOR_ENABLED` | Also read the spoke's own tunnel-monitor timer/state | `false` |
+
 ## 1b. Spoke-side (inverted topology)
 
 Used in [`spoke/udm/config.env.template`](spoke/udm/config.env.template) and [`spoke/remote-mac/config.env.template`](spoke/remote-mac/config.env.template). On the **spoke**, `REMOTE_*` points at the **hub**.

@@ -17,6 +17,13 @@ struct SpokePolicyBlock: Decodable, Equatable {
     let checked_at: String?
 }
 
+struct SpokeMonitorBlock: Decodable, Equatable {
+    let enabled: Bool?
+    let reachable: Bool?
+    let state: String?
+    let checked_at: String?
+}
+
 struct Snapshot: Decodable, Equatable {
     struct PingCheck: Decodable, Equatable {
         let target: String?
@@ -45,7 +52,10 @@ struct Snapshot: Decodable, Equatable {
     let last_recovery_sent_at: String?
     let diagnosis: String
     let down_since: String?
+    let site_summary: SiteSummary?
     let spoke_policy: SpokePolicyBlock?
+    let spoke_monitor: SpokeMonitorBlock?
+    let gateway_addons: GatewayAddonsBlock?
     let remote_wan_observed: String?
     let advisories: [String]
 
@@ -53,7 +63,8 @@ struct Snapshot: Decodable, Equatable {
         case timestamp, alert_state, failure_count, checks
         case udr7_dedup, router_dedup
         case last_alert_sent_at, last_recovery_sent_at, diagnosis, down_since
-        case spoke_policy, remote_wan_observed, advisories
+        case site_summary
+        case spoke_policy, spoke_monitor, gateway_addons, remote_wan_observed, advisories
     }
 
     init(from decoder: Decoder) throws {
@@ -66,7 +77,10 @@ struct Snapshot: Decodable, Equatable {
         last_recovery_sent_at = try c.decodeIfPresent(String.self, forKey: .last_recovery_sent_at)
         diagnosis = try c.decode(String.self, forKey: .diagnosis)
         down_since = try c.decodeIfPresent(String.self, forKey: .down_since)
+        site_summary = try c.decodeIfPresent(SiteSummary.self, forKey: .site_summary)
         spoke_policy = try c.decodeIfPresent(SpokePolicyBlock.self, forKey: .spoke_policy)
+        spoke_monitor = try c.decodeIfPresent(SpokeMonitorBlock.self, forKey: .spoke_monitor)
+        gateway_addons = try c.decodeIfPresent(GatewayAddonsBlock.self, forKey: .gateway_addons)
         remote_wan_observed = try c.decodeIfPresent(String.self, forKey: .remote_wan_observed)
         advisories = try c.decodeIfPresent([String].self, forKey: .advisories) ?? []
 

@@ -99,6 +99,10 @@ Use Tailscale (or similar) for **operator SSH** when site-to-site VPN is down. H
 
 This is separate from installing Tunnel Monitor on the spoke. When `SPOKE_POLICY_ENABLED=true`, the hub Mac reads `/data/tunnel-monitor/policy-state` after the tunnel ping succeeds. **Install Checker** copies `spoke-policy-check.sh` onto the spoke and runs it every 5 minutes. The file is `0:UP` when `SPOKE_POLICY_SOURCE_CIDR` is in the gateway's policy-routing set and that mark uses a tunnel interface. Advisories stay on the menu and one banner. They do not send email.
 
+From 1.9.1 the hub Mac also shows a **Gateway add-ons** card: hub monitor, home WAN ping (spoke pings the hub WAN already in spoke config), spoke monitor (`SPOKE_MONITOR_ENABLED`), and the policy-route check. Set `SPOKE_GATEWAY_LABEL` to name the spoke. Allow IPv4 echo request External → Gateway on the hub so the spoke can tell tunnel down from hub internet down.
+
+The same release adds a **site summary** headline (Home / Remote / VPN from raw checks) so a remote outage is not labeled Tunnel DOWN. Display only; spoke add-on rows show unknown when the tunnel is down.
+
 See [tunnel-monitor/04-usage-guide.md](tunnel-monitor/04-usage-guide.md) and [PLACEHOLDERS.md](../PLACEHOLDERS.md).
 
 ---

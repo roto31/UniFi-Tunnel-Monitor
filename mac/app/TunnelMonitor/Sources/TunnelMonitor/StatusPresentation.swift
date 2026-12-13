@@ -32,6 +32,9 @@ struct StatusIssue: Identifiable, Equatable, Codable {
 struct StatusPresentation: Equatable {
     let trafficLight: TrafficLight
     let reasonText: String
+    let headline: String
+    let subtitle: String?
+    let siteSummary: SiteSummary?
     let issues: [StatusIssue]
     let downDurationText: String?
     let failureCount: Int
@@ -42,6 +45,9 @@ struct StatusPresentation: Equatable {
         return StatusPresentation(
             trafficLight: .yellow,
             reasonText: detail,
+            headline: "Remote status unknown",
+            subtitle: nil,
+            siteSummary: nil,
             issues: [StatusIssue(id: "no_state", message: detail, severity: .yellow)],
             downDurationText: nil,
             failureCount: 0,
@@ -54,10 +60,14 @@ struct StatusPresentation: Equatable {
         let issues = buildIssues(snapshot: snapshot, trafficLight: light)
         let reason = humanDiagnosis(snapshot.diagnosis)
         let downText = downDurationText(for: snapshot)
+        let summary = SiteSummary.resolve(from: snapshot)
 
         return StatusPresentation(
             trafficLight: light,
             reasonText: reason,
+            headline: summary.headline,
+            subtitle: summary.subtitle,
+            siteSummary: summary,
             issues: issues,
             downDurationText: snapshot.diagnosis == "HEALTHY" ? nil : downText,
             failureCount: snapshot.failure_count,
@@ -247,7 +257,7 @@ struct WidgetStatusSnapshot: Codable, Equatable {
     static func from(presentation: StatusPresentation, lastCheck: String) -> WidgetStatusSnapshot {
         WidgetStatusSnapshot(
             trafficLight: presentation.trafficLight.rawValue,
-            reason: presentation.reasonText,
+            reason: presentation.headline,
             issues: presentation.issues.map(\.message),
             downDurationText: presentation.downDurationText,
             lastCheck: lastCheck
