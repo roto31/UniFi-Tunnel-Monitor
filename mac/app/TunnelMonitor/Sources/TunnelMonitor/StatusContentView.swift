@@ -38,8 +38,7 @@ struct StatusContentView: View {
                 issuesSection
             }
             checksSection
-            dedupSection
-            spokePolicySection
+            gatewayAddonsSection
             speedSection
             if showActions {
                 actionsSection
@@ -72,11 +71,19 @@ struct StatusContentView: View {
                 .frame(width: 16, height: 16)
                 .padding(.top, 2)
             VStack(alignment: .leading, spacing: 4) {
-                Text(p.trafficLight.title)
+                Text(p.headline)
                     .font(.headline)
+                if let subtitle = p.subtitle, !subtitle.isEmpty {
+                    Text(subtitle)
+                        .font(.subheadline)
+                        .foregroundStyle(p.trafficLight.color)
+                }
+                if let summary = p.siteSummary {
+                    siteSummaryLines(summary)
+                }
                 Text(p.reasonText)
-                    .font(.subheadline)
-                    .foregroundStyle(p.trafficLight.color)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 if let down = p.downDurationText {
                     Text(down)
                         .font(.caption.monospaced())
@@ -99,6 +106,16 @@ struct StatusContentView: View {
                 .tmGlassBadge(tint: p.trafficLight.color)
         }
         .tmGlassCard(tint: p.trafficLight.color)
+    }
+
+    private func siteSummaryLines(_ summary: SiteSummary) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Home site: \(summary.home)")
+            Text("Remote site: \(summary.remote)")
+            Text("VPN tunnel: \(summary.tunnel)")
+        }
+        .font(.caption.monospaced())
+        .foregroundStyle(.secondary)
     }
 
     private var issuesSection: some View {
@@ -196,6 +213,68 @@ struct StatusContentView: View {
     }
 
     @ViewBuilder
+    private var gatewayAddonsSection: some View {
+        if let snapshot = model.snapshot, let addons = snapshot.gateway_addons {
+            let hubTitle = addons.hub_label?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+                ? addons.hub_label! : "Hub gateway"
+            let spokeTitle = addons.spoke_label?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+                ? addons.spoke_label! : "Spoke gateway"
+            // Display only: when the tunnel is down, spoke (remote UDM) rows show Unknown.
+            let tunnelUp = snapshot.checks.tunnel.ok == true
+            let hubMon = GatewayAddonPresentation.tunnelMonitor(
+                running: addons.hub?.tunnel_monitor?.running,
+                lastResult: addons.hub?.tunnel_monitor?.last_result,
+                lastRun: addons.hub?.tunnel_monitor?.last_run_at
+            )
+            let wan = GatewayAddonPresentation.wanPing(answers: addons.hub?.wan_ping?.answers)
+            let spokeMon = GatewayAddonPresentation.spokeTunnelMonitor(
+                tunnelUp: tunnelUp,
+                running: addons.spoke?.tunnel_monitor?.running,
+                lastResult: addons.spoke?.tunnel_monitor?.last_result,
+                lastRun: addons.spoke?.tunnel_monitor?.last_run_at
+            )
+            let policy = GatewayAddonPresentation.spokePolicyRoute(
+                tunnelUp: tunnelUp,
+                installed: addons.spoke?.policy_route?.installed,
+                lastResult: addons.spoke?.policy_route?.last_result
+            )
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Gateway add-ons").font(.subheadline).bold()
+                addonGroup(title: hubTitle, rows: [
+                    ("Tunnel monitor", hubMon),
+                    ("Home WAN answers ping", wan)
+                ])
+                addonGroup(title: spokeTitle, rows: [
+                    ("Tunnel monitor", spokeMon),
+                    (addons.spoke?.policy_route?.label?.isEmpty == false
+                        ? addons.spoke!.policy_route!.label!
+                        : "Policy route check", policy)
+                ])
+            }
+            .tmGlassCard()
+        }
+    }
+
+    private func addonGroup(
+        title: String,
+        rows: [(String, (text: String, color: Color))]
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.caption).bold()
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(row.1.color)
+                        .frame(width: 8, height: 8)
+                    Text("\(row.0): \(row.1.text)")
+                        .font(.caption)
+                    Spacer()
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
     private var spokePolicySection: some View {
         if let block = model.snapshot?.spoke_policy {
             let trimmed = block.label?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -214,6 +293,47 @@ struct StatusContentView: View {
             }
             .tmGlassCard(tint: status.color)
         }
+    }
+
+    @ViewBuilder
+    private var spokeMonitorSection: some View {
+        if let block = model.snapshot?.spoke_monitor, block.enabled == true {
+            let status = spokeMonitorStatus(block)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Remote gateway monitor").font(.subheadline).bold()
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(status.color)
+                        .frame(width: 8, height: 8)
+                    Text(status.text)
+                        .font(.caption)
+                    Spacer()
+                }
+            }
+            .tmGlassCard(tint: status.color)
+        }
+    }
+
+    private func spokeMonitorStatus(_ block: SpokeMonitorBlock) -> (text: String, color: Color) {
+        if block.reachable == false {
+            return ("Unreachable", .red)
+        }
+        guard let state = block.state else {
+            return ("Not checked (tunnel down)", .gray)
+        }
+        if state == "STOPPED" {
+            return ("Timer stopped", .red)
+        }
+        if state == "MISSING" {
+            return ("Not installed", .gray)
+        }
+        if state.hasSuffix(":DOWN") {
+            return ("DOWN (\(state))", .red)
+        }
+        if state == "0:UP" {
+            return ("UP", .green)
+        }
+        return ("Failing checks (\(state))", .yellow)
     }
 
     @ViewBuilder

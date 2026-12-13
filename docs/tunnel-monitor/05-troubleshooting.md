@@ -16,25 +16,27 @@ jq . /opt/tunnel-monitor/state.json
 tail -50 /opt/tunnel-monitor/monitor.log
 ```
 
-From the app: **Force Check**, then read the popover checks and diagnosis line.
+From the app: **Force Check**, then read the site summary headline, three lines, and the diagnosis caption.
+
+The **headline** comes from raw checks (`site_summary`), not from `diagnosis`. A remote power/internet outage shows **Remote site offline**, even if diagnosis is `ROUTER_UNREACHABLE` or `DDNS_DRIFT`. Traffic-light colors and alert emails still follow `diagnosis` / thresholds.
 
 ---
 
 ## Diagnosis codes (`state.json` → `diagnosis`)
 
-Aligned with `monitor.sh` `compute_diagnosis` (first match wins).
+Aligned with `monitor.sh` `diagnose` (first match wins).
 
 | Code | Meaning | Email alert? |
 |------|---------|--------------|
 | `HEALTHY` | Tunnel ping OK | No (recovery if was DOWN) |
 | `OUR_INTERNET_DOWN` | Mac has no internet (1.1.1.1) | No; counter frozen |
-| `UDR7_UNREACHABLE` | Cannot SSH to gateway for dedup | Yes (Mac leads) |
+| `UDR7_UNREACHABLE` / `ROUTER_UNREACHABLE` | Cannot SSH to gateway for dedup | Yes (Mac leads) |
 | `DISAGREEMENT` | Gateway says `0:UP`, Mac sees tunnel down | Yes |
 | `DDNS_DRIFT` | DDNS does not match `REMOTE_WAN_IP` | Yes after threshold |
 | `REMOTE_INTERNET_DOWN` | Remote WAN ping fails, DNS OK | Yes after threshold |
 | `TUNNEL_DOWN` | Tunnel down, WAN/DNS look OK | Yes after threshold |
 
-Human labels in the GUI come from the same codes (e.g. **DDNS DRIFT — fix No-IP record**).
+The diagnosis caption in the GUI still uses these codes. The prominent headline is site summary (Home / Remote / VPN).
 
 **Threshold:** `failure_count` must reach `FAILURE_THRESHOLD` (default 3) with `alert_state` UP before the first down alert. Each daemon cycle is five minutes.
 
@@ -59,6 +61,8 @@ decode in the app (yellow + raw string).
 
 False “tunnel down” with a healthy gateway often means a consumer VPN on the Mac
 captured the default route. Check `route -n get REMOTE_LAN_IP`.
+
+Gateway add-ons **unknown** means the Mac could not read that row (SSH, timer, or ping target). It is not a DOWN diagnosis. “Home WAN answers ping: no” means the spoke could not ping the hub WAN already in spoke config — allow IPv4 echo request External to Gateway on the hub if you want that check.
 
 ---
 

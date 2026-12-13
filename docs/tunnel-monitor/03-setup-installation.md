@@ -141,6 +141,20 @@ Off by default. When enabled, the Mac SSHs to the spoke only after the tunnel pi
 | `SPOKE_POLICY_LABEL` | Policy route label | `Spoke policy route` | Menu card title |
 | `SPOKE_POLICY_SOURCE_CIDR` | Policy source prefix | | IPv4 prefix the route sends through the tunnel. Required by **Install Checker**. |
 
+### Gateway add-ons (1.9.1)
+
+One status card replaces the separate hub-dedup, spoke-policy, and remote-monitor cards. Reads only. A failed read is **unknown**, never a false DOWN, and never changes diagnosis or email.
+
+| Key | Default | Notes |
+|-----|---------|-------|
+| `HUB_GATEWAY_LABEL` | `Hub gateway` | Heading for hub rows. Set a site name on a private install. |
+| `SPOKE_GATEWAY_LABEL` | `Spoke gateway` | Heading for spoke rows. |
+| `SPOKE_MONITOR_ENABLED` | `false` | Also read the spoke gateway's own `tunnel-monitor.timer` / state. |
+
+The hub WAN ping row is **home WAN answers ping**: the spoke pings the hub WAN name or address already in the **spoke** `config.env`. That does not prove a firewall rule exists. The hub gateway should allow IPv4 echo request from External to Gateway so the spoke can tell a tunnel outage from a hub internet outage.
+
+Upgrades merge missing keys into an existing `config.env` and do not overwrite filled values. A configured install (readable `state.json`) skips first-run setup and No-IP screens.
+
 ### Tuning & notifications
 
 ![Tuning section](images/setup-tuning.png)

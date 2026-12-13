@@ -113,7 +113,8 @@ if [[ -d "${APP_BUNDLE}" && "${bundled_ver}" != "${VERSION}" ]]; then
 fi
 if [[ ! -d "${APP_BUNDLE}" ]]; then
     yellow ".app bundle missing — running build-app.sh..."
-    VERSION="${VERSION}" bash "${BUILD_DIR}/build-app.sh"
+    REQUIRE_DEVELOPER_ID="${REQUIRE_DEVELOPER_ID:-1}" VERSION="${VERSION}" \
+        bash "${BUILD_DIR}/build-app.sh"
 fi
 if [[ ! -d "${APP_BUNDLE}" ]]; then
     red "ERROR: ${APP_BUNDLE} still missing after build-app.sh"

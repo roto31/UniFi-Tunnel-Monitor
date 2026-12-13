@@ -11,6 +11,24 @@ Bundled data: [`datasets/bundle-manifest.json`](../datasets/bundle-manifest.json
 
 ## [Unreleased]
 
+## [1.9.1] - 2026-12-13
+
+### Added
+
+- **Site summary** (build 19103): three lines (Home / Remote / VPN) plus a headline derived from raw checks — so a remote power/internet outage is not labeled "Tunnel DOWN". Optional `site_summary` in `state.json`. Display only; diagnosis and alerts unchanged. Spoke Gateway add-ons show **unknown** when the tunnel is down.
+- **Gateway add-ons** card: one menu / `tunnel-check` / `state.json` block for hub tunnel monitor, home WAN ping (from the spoke), spoke tunnel monitor, and spoke policy-route check. Replaces the three separate cards. Failed reads show **unknown**, never a false DOWN, and never change diagnosis or email.
+- Opt-in `SPOKE_MONITOR_ENABLED` (default `false`). User-named `HUB_GATEWAY_LABEL` / `SPOKE_GATEWAY_LABEL`.
+- Installer merges new `config.env` keys without overwriting existing values.
+
+### Fixed
+
+- Codesign: pick Developer ID by SHA-1 when two certificates share a name; probe-sign first. Local builds may fall back to ad-hoc; **release builds (`REQUIRE_DEVELOPER_ID=1`) fail instead**.
+- Upgrading a configured install no longer opens first-run setup / No-IP (readable `state.json` skips those screens).
+
+### Docs
+
+- [Release notes](../docs/release-notes/v1.9.1.md)
+
 ## [1.9.0] - 2026-11-30
 
 ### Added

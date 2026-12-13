@@ -92,6 +92,8 @@ cmd_status_pretty() {
     alert_state="$(jq -r '.alert_state'  "${STATE_FILE}")"
     failure_count="$(jq -r '.failure_count' "${STATE_FILE}")"
     timestamp="$(jq -r '.timestamp'      "${STATE_FILE}")"
+    local tunnel_ok
+    tunnel_ok="$(jq -r '.checks.tunnel.ok // false' "${STATE_FILE}")"
 
     local color_for_state
     case "${alert_state}" in
@@ -102,6 +104,59 @@ cmd_status_pretty() {
 
     color bold "the remote site Tunnel Monitor (Mac)"; echo
     echo "----------------------------------------------------------"
+
+    # Site summary from state.json when present; otherwise derive from raw checks.
+    local ss_home ss_remote ss_tunnel ss_headline ss_subtitle
+    if jq -e '.site_summary' "${STATE_FILE}" >/dev/null 2>&1; then
+        ss_home="$(jq -r '.site_summary.home // "Unknown"' "${STATE_FILE}")"
+        ss_remote="$(jq -r '.site_summary.remote // "Unknown"' "${STATE_FILE}")"
+        ss_tunnel="$(jq -r '.site_summary.tunnel // "Unknown"' "${STATE_FILE}")"
+        ss_headline="$(jq -r '.site_summary.headline // "Remote status unknown"' "${STATE_FILE}")"
+        ss_subtitle="$(jq -r '.site_summary.subtitle // empty' "${STATE_FILE}")"
+    else
+        local our_ok rwan_ok dns_match
+        our_ok="$(jq -r '.checks.our_internet.ok // false' "${STATE_FILE}")"
+        rwan_ok="$(jq -r '.checks.remote_wan.ok // false' "${STATE_FILE}")"
+        dns_match="$(jq -r '.checks.dns.match // false' "${STATE_FILE}")"
+        if [[ "${our_ok}" == "true" ]]; then ss_home="Online"; else ss_home="Offline"; fi
+        if [[ "${tunnel_ok}" == "true" || "${rwan_ok}" == "true" ]]; then
+            ss_remote="Online"
+        elif [[ "${ss_home}" == "Online" && "${tunnel_ok}" != "true" && "${rwan_ok}" != "true" && "${dns_match}" == "true" ]]; then
+            ss_remote="Offline"
+        else
+            ss_remote="Unknown"
+        fi
+        if [[ "${ss_home}" == "Offline" ]]; then
+            ss_tunnel="Unknown"
+        elif [[ "${tunnel_ok}" == "true" ]]; then
+            ss_tunnel="Up"
+        else
+            ss_tunnel="Down"
+        fi
+        ss_subtitle=""
+        if [[ "${ss_home}" == "Offline" ]]; then
+            ss_headline="Home internet offline"
+        elif [[ "${ss_remote}" == "Offline" ]]; then
+            ss_headline="Remote site offline"
+            ss_subtitle="power or internet"
+        elif [[ "${ss_tunnel}" == "Down" && "${ss_remote}" == "Online" ]]; then
+            ss_headline="VPN tunnel down"
+        elif [[ "${ss_remote}" == "Unknown" ]]; then
+            ss_headline="Remote status unknown"
+        else
+            ss_headline="Tunnel UP"
+        fi
+    fi
+
+    color bold "Site summary"; echo
+    printf '  Headline:      %s\n' "$(color "${color_for_state}" "${ss_headline}")"
+    if [[ -n "${ss_subtitle}" ]]; then
+        printf '  Detail:        %s\n' "${ss_subtitle}"
+    fi
+    printf '  Home site:     %s\n' "${ss_home}"
+    printf '  Remote site:   %s\n' "${ss_remote}"
+    printf '  VPN tunnel:    %s\n' "${ss_tunnel}"
+    echo
     printf '  Diagnosis:     %s\n' "$(color "${color_for_state}" "${diagnosis}")"
     printf '  Alert state:   %s\n' "$(color "${color_for_state}" "${alert_state}")"
     printf '  Failure count: %s\n' "${failure_count}"
@@ -120,28 +175,68 @@ cmd_status_pretty() {
     ' "${STATE_FILE}"
     echo
 
-    if [[ "$(jq -r '.spoke_policy.enabled // false' "${STATE_FILE}")" == "true" ]]; then
-        color bold "Spoke policy"; echo
-        jq -r '
-          .spoke_policy as $s |
-          "  Label:     " + ($s.label // "<n/a>") + "\n" +
-          "  Reachable: " + ($s.reachable | tostring) + "\n" +
-          "  State:     " + ($s.state // "<n/a>") + "\n" +
-          "  Observed:  " + (.remote_wan_observed // "<n/a>") + "\n" +
-          "  Advisories:" + (if (.advisories | length) == 0 then " <none>" else " " + (.advisories | join(", ")) end)
+    if jq -e '.gateway_addons' "${STATE_FILE}" >/dev/null 2>&1; then
+        color bold "Gateway add-ons"; echo
+        # When the tunnel is down, spoke (remote UDM) rows display as unknown.
+        jq -r --argjson tunnel_up "$([[ "${tunnel_ok}" == "true" ]] && echo true || echo false)" '
+          .gateway_addons as $g |
+          ($g.hub_label // "Hub gateway") as $h |
+          ($g.spoke_label // "Spoke gateway") as $s |
+          "  " + $h + "\n" +
+          "    Tunnel monitor: " + (
+            if $g.hub.tunnel_monitor.running == true then "running"
+            elif $g.hub.tunnel_monitor.running == false then "not running"
+            else "unknown" end
+          ) + "  last=" + ($g.hub.tunnel_monitor.last_result // "unknown") + "\n" +
+          "    Home WAN answers ping: " + (
+            if $g.hub.wan_ping.answers == true then "yes"
+            elif $g.hub.wan_ping.answers == false then "no"
+            else "unknown" end
+          ) + "\n" +
+          "  " + $s + "\n" +
+          "    Tunnel monitor: " + (
+            if $tunnel_up != true then "unknown"
+            elif $g.spoke.tunnel_monitor.running == true then "running"
+            elif $g.spoke.tunnel_monitor.running == false then "not running"
+            else "unknown" end
+          ) + (
+            if $tunnel_up != true then ""
+            else "  last=" + ($g.spoke.tunnel_monitor.last_result // "unknown") +
+                 "  last_run=" + ($g.spoke.tunnel_monitor.last_run_at // "unknown")
+            end
+          ) + "\n" +
+          "    Policy route: " + (
+            if $tunnel_up != true then "unknown"
+            elif $g.spoke.policy_route.installed == true then "installed"
+            elif $g.spoke.policy_route.installed == false then "not installed"
+            else "unknown" end
+          ) + (
+            if $tunnel_up != true then ""
+            else "  last=" + ($g.spoke.policy_route.last_result // "unknown")
+            end
+          )
         ' "${STATE_FILE}"
         echo
+    else
+        color bold "ROUTER dedup"; echo
+        jq -r '
+          .router_dedup |
+          "  Reachable: " + (.reachable | tostring) + "\n" +
+          "  State:     " + (.state // "<n/a>")    + "\n" +
+          "  Checked:   " + .checked_at
+        ' "${STATE_FILE}"
         echo
+        if [[ "$(jq -r '.spoke_policy.enabled // false' "${STATE_FILE}")" == "true" ]]; then
+            color bold "Spoke policy"; echo
+            jq -r '
+              .spoke_policy as $s |
+              "  Label:     " + ($s.label // "<n/a>") + "\n" +
+              "  Reachable: " + ($s.reachable | tostring) + "\n" +
+              "  State:     " + ($s.state // "<n/a>")
+            ' "${STATE_FILE}"
+            echo
+        fi
     fi
-
-    color bold "ROUTER dedup"; echo
-    jq -r '
-      .router_dedup |
-      "  Reachable: " + (.reachable | tostring) + "\n" +
-      "  State:     " + (.state // "<n/a>")    + "\n" +
-      "  Checked:   " + .checked_at
-    ' "${STATE_FILE}"
-    echo
 
     color bold "Alert history"; echo
     printf '  Last alert:    %s\n' "$(jq -r '.last_alert_sent_at    // "never"' "${STATE_FILE}")"

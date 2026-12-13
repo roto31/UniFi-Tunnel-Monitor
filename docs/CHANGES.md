@@ -1,5 +1,25 @@
 # Changes log (operator)
 
+## 2026-12-13 — Public 1.9.1 build 19103 (site summary)
+
+**What was done:** Site summary (Home / Remote / VPN + headline) from raw checks so remote outages are not labeled "Tunnel DOWN". Optional `site_summary` in `state.json`. Spoke Gateway add-ons show unknown when the tunnel is down. Display only.
+
+**Files changed:** `monitor.sh`, `tunnel-check`, Swift `SiteSummary` + presentation/UI, tests, docs.
+
+**Verified by:** `bash -n`; `bash mac/tests/test-site-summary.sh`; `swift test`; `VERSION=1.9.1 BUILD_NUMBER=19103 ARCHIVE_RELEASE=0 bash build/build-app.sh`; `bash scripts/check-sanitized.sh`.
+
+**Rollback:** Restore `/opt/tunnel-monitor` from the dated backup and reinstall the previous app.
+
+## 2026-12-13 — Public 1.9.1 (Gateway add-ons)
+
+**What was done:** One Gateway add-ons status card (hub monitor, home WAN ping from the spoke, spoke monitor, policy-route check). Opt-in `SPOKE_MONITOR_ENABLED`. Named hub/spoke labels. Installer merges new config keys. Signing by certificate hash with local ad-hoc fallback (release builds fail). Skip first-run wizards when `state.json` already decodes.
+
+**Files changed:** `monitor.sh`, `tunnel-check`, `install.sh`, `config.env.template`, Swift app + tests, `build/build-app.sh`, docs/release notes.
+
+**Verified by:** `bash -n`; `swift test`; `VERSION=1.9.1 BUILD_NUMBER=19102 ARCHIVE_RELEASE=0 bash build/build-app.sh`; `bash scripts/check-sanitized.sh`.
+
+**Rollback:** Restore `/opt/tunnel-monitor` from the dated backup and reinstall the previous app.
+
 ## 2026-11-30 — Public release 1.9.0 (guided setup)
 
 **What was done:** Guided setup with info popovers, GitHub/wiki links, optional No-IP first-run pane, `noip-mac.zsh --non-interactive` via stdin, and TTY walkthrough lib wired into Mac/UniFi/wan-guard/spoke installers. Pkg ships `/opt/tunnel-monitor/lib/walkthrough.sh`.

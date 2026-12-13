@@ -86,6 +86,22 @@ It was well past her usual closing time when the little dot on his Mac turned gr
 
 The meter was still running. For the first time since she'd opened the room, she wished it weren't.
 
+### Later, with the rest of them
+
+The meter came back on. Maya was already there. Maga had never left. Sam's robe was tied wrong. She put one card on the screen and did not explain the joke.
+
+<p align="center"><img src="docs/assets/story/readme-191-full.svg" width="640" alt="sam_after_dark: One card. Four things. I like a full room. maya_ships_it: Of course you do. uplink_guy: What's on it? sam_after_dark: Hub monitor. Home WAN ping. Spoke monitor. Policy route. Nothing twice. alex.freelance: Full as in complete. sam_after_dark: That too."></p>
+
+Nobody asked her what else full meant. Maga told Jordan to watch the card.
+
+<p align="center"><img src="docs/assets/story/readme-191-unknown.svg" width="640" alt="uplink_guy: If a row fails? sam_after_dark: Unknown. I don't make a scene over a missed read. maya_ships_it: And it emails? sam_after_dark: No. It looks. That's all it does. uplink_guy: I like that one."></p>
+
+Then she fixed the title at the top — so a dark far site stopped getting blamed for the tunnel.
+
+<p align="center"><img src="docs/assets/story/readme-191-headline.svg" width="640" alt="sam_after_dark: Title used to say Tunnel DOWN for everything red. uplink_guy: Even when the far site went dark? sam_after_dark: Especially then. Wrong blame. Fixed. maya_ships_it: So what's the title now? sam_after_dark: Home. Remote. VPN. In that order. alex.freelance: Remote site offline — power or internet. sam_after_dark: Only if DNS still matches. Else unknown."></p>
+
+<p align="center"><img src="docs/assets/story/readme-191-lines.svg" width="640" alt="uplink_guy: When do you blame the tunnel? sam_after_dark: When the remote is still Online. maya_ships_it: And if you can't reach her rows? sam_after_dark: Unknown. Hub still reports. She doesn't pretend. jordan.thesis: Same emails? Maga_girl: Same alerts. Better title. uplink_guy: I like that one."></p>
+
 ### 👉 [Continue the night in the wiki](https://github.com/roto31/UniFi-Tunnel-Monitor/wiki) · [Take me to the install](#install-summary)
 
 ---
@@ -105,8 +121,16 @@ The meter was still running. For the first time since she'd opened the room, she
 - **"Check this Mac's VPN" advisory.** If the tunnel target is routed
   via `utun` / `ipsec` / `ppp` on the Mac, you get `TARGET_ROUTED_VIA_VPN`
   (banner + menu). Diagnosis and email precedence stay unchanged.
-- **Email + native banners**, optional SwiftBar, optional spoke policy-route card.
-  Dedup so you don't get a matching set of DOWN emails from both sides.
+- **Email + native banners**, optional SwiftBar, optional spoke policy-route
+  advisories. Dedup so you don't get a matching set of DOWN emails from both sides.
+- **Gateway add-ons card (1.9.1).** One opt-in display of hub monitor, home WAN
+  ping (from the spoke), spoke monitor, and policy-route check. Failed reads
+  stay unknown. They never change diagnosis or email. Name the spoke with
+  `SPOKE_GATEWAY_LABEL`. The hub should answer IPv4 echo from External so the
+  far end can tell tunnel down from hub internet down.
+- **Site summary (1.9.1).** Three lines — Home / Remote / VPN — plus a headline
+  from raw checks, so a remote power or internet outage is not labeled Tunnel
+  DOWN. Display only. Spoke add-on rows show unknown when the tunnel is down.
 
 ---
 <!-- /story -->

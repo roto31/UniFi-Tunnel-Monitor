@@ -22,11 +22,27 @@ Click the menu bar dot to open the status window.
 
 | Element | Meaning |
 |---------|---------|
-| Colored dot + title | **Tunnel UP**, **Issues detected**, or **Tunnel DOWN** |
-| Reason line | Human-readable diagnosis (e.g. HEALTHY, DDNS DRIFT) |
+| Colored dot | Traffic light (red/yellow/green) — same thresholds as before |
+| Headline | Site summary (below), not a blunt "Tunnel DOWN" when the remote site is offline |
+| Three lines | Home site / Remote site / VPN tunnel |
+| Diagnosis caption | Human-readable `diagnosis` (e.g. HEALTHY, DDNS DRIFT) |
 | Down duration | Shown when red; from `down_since` or alert timestamp |
 | Last check | `timestamp` from `state.json` |
 | UP / DOWN badge | `alert_state` |
+
+### Site summary (1.9.1)
+
+Derived from **raw checks** only (`our_internet`, `tunnel`, `remote_wan`, `dns.match`) — never from `diagnosis`. Optional `site_summary` in `state.json`; the app derives the same lines if the block is missing.
+
+| Line | Values |
+|------|--------|
+| Home site | Online / Offline |
+| Remote site | Online (tunnel or remote WAN ok); Offline (home online, both fail, DNS matches); Unknown (home offline, or both fail with DNS mismatch) |
+| VPN tunnel | Up / Down / Unknown (Unknown when home is offline) |
+
+Headline (first match): Home internet offline → Remote site offline (detail: power or internet) → VPN tunnel down (only if remote is Online) → Remote status unknown → Tunnel UP.
+
+Display only: does not change diagnosis, thresholds, emails, or banners. When the tunnel is down, hub Gateway add-ons keep reporting; spoke (remote) rows show **unknown**.
 
 ### Checks
 
@@ -38,13 +54,22 @@ Click the menu bar dot to open the status window.
 | DNS | `checks.dns` match vs expected |
 | Failure count | Increments each unhealthy cycle until recovery |
 
-### Dedup section
+### Gateway add-ons (1.9.1)
 
-Shows whether the gateway SSH read succeeded and the remote state string (e.g. `0:UP`). Title comes from app branding (`UDR7 dedup` or `Router dedup`).
+One card. Headings come from `HUB_GATEWAY_LABEL` and `SPOKE_GATEWAY_LABEL`.
 
-### Spoke policy route
+| Row | Meaning |
+|-----|---------|
+| Hub tunnel monitor | Timer active or not, last `N:UP` / `N:DOWN` |
+| Home WAN answers ping | Spoke ping of hub WAN from spoke config — not a firewall-rule proof |
+| Spoke tunnel monitor | Timer active, last result, last run time |
+| Policy route check | Checker installed, last policy-state line (`SPOKE_POLICY_LABEL`) |
 
-Shown only when `SPOKE_POLICY_ENABLED` is true. The card reads a file on the spoke gateway. It does not change `diagnosis` and it does not send email. A healthy tunnel with an advisory is yellow.
+Unreadable fields show **unknown**. Dedup logic is unchanged; this card is display only.
+
+### Spoke policy route (advisories)
+
+When `SPOKE_POLICY_ENABLED` is true, policy-route **advisories** still appear in Issues. They do not change `diagnosis` and they do not send email. A healthy tunnel with an advisory is yellow.
 
 | State line | Card |
 |------------|------|

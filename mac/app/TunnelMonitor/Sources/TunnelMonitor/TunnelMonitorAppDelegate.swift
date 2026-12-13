@@ -5,6 +5,7 @@ final class TunnelMonitorAppDelegate: NSObject, NSApplicationDelegate {
     static weak var sharedShell: AppShellController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        ConfiguredInstall.skipWizardsIfConfigured()
         Self.sharedShell?.applyActivationPolicy()
         hideDashboardWindowsUnlessRequested()
         let openAtLaunch = AppPreferences.openDashboardAtLaunch

@@ -2,7 +2,7 @@
 
 Guides for UniFi users replicating **two-sided VPN health monitoring**, **OpenVPN site-to-site** (when IPsec is blocked), and **WAN Guard** (dual-WAN DDNS protection).
 
-Current release **1.9.0**: guided setup (info popovers, GitHub/wiki links, Terminal walkthroughs) plus optional No-IP app pane. Also: No-IP updater in the `.pkg` from 1.8.0; `REMOTE_WAN_IP_FILE` / `TARGET_ROUTED_VIA_VPN` from 1.7.0. See [setup](tunnel-monitor/03-setup-installation.md), [advisories](tunnel-monitor/05-troubleshooting.md#advisories-ui-only), and [wiki: No-IP](https://github.com/roto31/UniFi-Tunnel-Monitor/wiki/No-IP-Far-End-Updater).
+Current release **1.9.1**: Gateway add-ons card (hub/spoke monitors, home WAN ping, policy-route check). Also 1.9.0 guided setup; No-IP updater in the `.pkg` from 1.8.0. See [setup](tunnel-monitor/03-setup-installation.md), [usage](tunnel-monitor/04-usage-guide.md), and [wiki: No-IP](https://github.com/roto31/UniFi-Tunnel-Monitor/wiki/No-IP-Far-End-Updater).
 
 All examples use **placeholders**. Configure real values via [`PLACEHOLDERS.md`](../PLACEHOLDERS.md). Optional [No-IP far-end updater](../mac/noip-updater/README.md) (keys stay on your Mac).
 
