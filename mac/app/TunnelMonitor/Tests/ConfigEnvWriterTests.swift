@@ -24,4 +24,44 @@ final class ConfigEnvWriterTests: XCTestCase {
         XCTAssertTrue(merged.contains("CUSTOM_OPERATOR_FLAG=\"keep\""))
         XCTAssertTrue(merged.contains("# keep me"))
     }
+
+    func testParseValuesUnquotesAndSkipsComments() {
+        let text = """
+        # comment
+        SMTP_SERVER="smtp.mail.me.com"
+        REMOTE_LAN_IP=192.0.2.1
+        SMTP_USER="user@example.com"
+        """
+        let parsed = ConfigEnvWriter.parseValues(text)
+        XCTAssertEqual(parsed["SMTP_SERVER"], "smtp.mail.me.com")
+        XCTAssertEqual(parsed["REMOTE_LAN_IP"], "192.0.2.1")
+        XCTAssertEqual(parsed["SMTP_USER"], "user@example.com")
+        XCTAssertNil(parsed["# comment"])
+    }
+
+    func testOverlayLiveValuesReplacesPlaceholders() {
+        let defaults = [
+            "SMTP_SERVER": "REPLACE_WITH_SMTP_SERVER",
+            "REMOTE_LAN_IP": "REPLACE_WITH_REMOTE_LAN_GATEWAY_IP",
+            "ROUTER_HOST": "REPLACE_WITH_ROUTER_LAN_IP",
+        ]
+        let live = [
+            "SMTP_SERVER": "smtp.mail.me.com",
+            "REMOTE_LAN_IP": "192.0.2.1",
+            "UDR7_HOST": "192.0.2.254",
+        ]
+        let next = ConfigEnvWriter.overlayLiveValues(defaults: defaults, live: live)
+        XCTAssertEqual(next["SMTP_SERVER"], "smtp.mail.me.com")
+        XCTAssertEqual(next["REMOTE_LAN_IP"], "192.0.2.1")
+        XCTAssertEqual(next["ROUTER_HOST"], "192.0.2.254")
+    }
+
+    func testMergeDoesNotOverwriteLiveWithPlaceholder() {
+        let existing = "SMTP_SERVER=\"smtp.mail.me.com\"\n"
+        let merged = ConfigEnvWriter.merge(existing: existing, pairs: [
+            (key: "SMTP_SERVER", value: "REPLACE_WITH_SMTP_SERVER"),
+        ])
+        XCTAssertTrue(merged.contains("SMTP_SERVER=\"smtp.mail.me.com\""))
+        XCTAssertFalse(merged.contains("REPLACE_WITH_SMTP_SERVER"))
+    }
 }

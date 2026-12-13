@@ -48,6 +48,8 @@ struct SetupWizardView: View {
     @State private var values: [String: String] = [:]
     @State private var errorMessage: String?
     @State private var isSaving = false
+    @State private var loadedLiveConfig = false
+    @State private var didAttemptLoad = false
 
     private let catalog = WizardFieldLoader.load()
     private var sections: [WizardSectionSpec] { catalog.monitorSections }
@@ -61,6 +63,14 @@ struct SetupWizardView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                if didAttemptLoad {
+                    Text(loadedLiveConfig
+                         ? "Showing values from /opt/tunnel-monitor/config.env."
+                         : "Could not read config.env — fields show public placeholders until you approve a read, or cancel.")
+                        .font(.caption)
+                        .foregroundStyle(loadedLiveConfig ? Color.secondary : Color.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if let first = sections.first {
                     WizardDocLinksView(links: first.links)
                 }
@@ -153,6 +163,15 @@ struct SetupWizardView: View {
                 next[f.key] = f.defaultValue ?? ""
             }
         }
+        let (code, existing) = Actions.runAsRoot("/bin/cat '\(MonitorPaths.config)'")
+        if code == 0 && existing.contains("=") {
+            let live = ConfigEnvWriter.parseValues(existing)
+            next = ConfigEnvWriter.overlayLiveValues(defaults: next, live: live)
+            loadedLiveConfig = true
+        } else {
+            loadedLiveConfig = false
+        }
+        didAttemptLoad = true
         values = next
     }
 

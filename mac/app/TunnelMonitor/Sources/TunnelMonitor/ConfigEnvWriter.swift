@@ -56,20 +56,69 @@ enum ConfigEnvWriter {
         return out
     }
 
+    /// Parse KEY=value lines. Quoted values are unquoted. Comments ignored.
+    static func parseValues(_ text: String) -> [String: String] {
+        var out: [String: String] = [:]
+        for raw in text.components(separatedBy: "\n") {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            guard let key = configKey(in: line), let eq = line.firstIndex(of: "=") else { continue }
+            var value = String(line[line.index(after: eq)...]).trimmingCharacters(in: .whitespaces)
+            if value.count >= 2, value.hasPrefix("\""), value.hasSuffix("\"") {
+                value = String(value.dropFirst().dropLast())
+                    .replacingOccurrences(of: "\\\"", with: "\"")
+                    .replacingOccurrences(of: "\\\\", with: "\\")
+            }
+            out[key] = value
+        }
+        return out
+    }
+
+    /// Prefer live config over catalog placeholders (including UDR7_* aliases).
+    static func overlayLiveValues(defaults: [String: String], live: [String: String]) -> [String: String] {
+        var next = defaults
+        for (key, value) in live where !value.isEmpty {
+            next[key] = value
+        }
+        let aliases = [
+            ("ROUTER_HOST", "UDR7_HOST"),
+            ("ROUTER_USER", "UDR7_USER"),
+            ("ROUTER_KEY", "UDR7_KEY"),
+            ("ROUTER_STATE_PATH", "UDR7_STATE_PATH"),
+        ]
+        for (routerKey, udrKey) in aliases {
+            let router = next[routerKey] ?? ""
+            let udr = next[udrKey] ?? live[udrKey] ?? ""
+            if (router.isEmpty || router.contains("REPLACE_WITH")) && !udr.isEmpty && !udr.contains("REPLACE_WITH") {
+                next[routerKey] = udr
+            }
+        }
+        return next
+    }
+
     /// Replace wizard keys in an existing config.env and append any that are new.
     /// Comments and unknown keys are kept. ROUTER_*/UDR7_* aliases are filled in.
+    /// Placeholder wizard values never overwrite a filled live key.
     static func merge(existing: String, pairs: [(key: String, value: String)]) -> String {
+        let live = parseValues(existing)
         let expanded = withDedupAliases(pairs)
         var updates: [String: String] = [:]
+        var skipPlaceholder = Set<String>()
         for pair in expanded {
+            let current = live[pair.key] ?? ""
+            if pair.value.contains("REPLACE_WITH"), !current.isEmpty, !current.contains("REPLACE_WITH") {
+                skipPlaceholder.insert(pair.key)
+                continue
+            }
             updates[pair.key] = pair.value
         }
-        var seen = Set<String>()
+        var seen = skipPlaceholder
         var lines = existing.components(separatedBy: "\n")
         for index in lines.indices {
             let line = lines[index]
-            guard let key = configKey(in: line), let value = updates[key] else { continue }
-            lines[index] = "\(key)=\"\(escapeValue(value))\""
+            guard let key = configKey(in: line) else { continue }
+            if let value = updates[key] {
+                lines[index] = "\(key)=\"\(escapeValue(value))\""
+            }
             seen.insert(key)
         }
         var extras: [String] = []
