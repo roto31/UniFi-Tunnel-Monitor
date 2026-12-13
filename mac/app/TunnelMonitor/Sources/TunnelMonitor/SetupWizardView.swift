@@ -48,6 +48,7 @@ struct SetupWizardView: View {
     @State private var values: [String: String] = [:]
     @State private var errorMessage: String?
     @State private var isSaving = false
+    @State private var isLoadingLive = false
     @State private var loadedLiveConfig = false
     @State private var didAttemptLoad = false
 
@@ -63,10 +64,14 @@ struct SetupWizardView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                if didAttemptLoad {
+                if isLoadingLive {
+                    Text("Reading /opt/tunnel-monitor/config.env…")
+                        .font(.caption)
+                        .foregroundStyle(Color.secondary)
+                } else if didAttemptLoad {
                     Text(loadedLiveConfig
                          ? "Showing values from /opt/tunnel-monitor/config.env."
-                         : "Could not read config.env — fields show public placeholders until you approve a read, or cancel.")
+                         : "Could not read config.env — use Load from config.env… and approve the prompt. Do not Save while placeholders are showing.")
                         .font(.caption)
                         .foregroundStyle(loadedLiveConfig ? Color.secondary : Color.orange)
                         .fixedSize(horizontal: false, vertical: true)
@@ -121,6 +126,12 @@ struct SetupWizardView: View {
                 .tmGlassActionButton()
                 .keyboardShortcut(.cancelAction)
 
+                Button("Load from config.env…") {
+                    Task { await loadLiveConfig(force: true) }
+                }
+                .tmGlassActionButton()
+                .disabled(isLoadingLive || isSaving)
+
                 Spacer()
 
                 Button("Save to /opt/tunnel-monitor/config.env") {
@@ -128,7 +139,7 @@ struct SetupWizardView: View {
                 }
                 .tmGlassProminentButton()
                 .keyboardShortcut(.defaultAction)
-                .disabled(isSaving)
+                .disabled(isSaving || isLoadingLive)
             }
             .padding(.top, 12)
         }
@@ -136,9 +147,8 @@ struct SetupWizardView: View {
         .frame(width: 520)
         .tmAppWindowBackground()
         .onAppear {
-            if values.isEmpty {
-                seedDefaults()
-            }
+            applyCatalogDefaultsIfNeeded()
+            Task { await loadLiveConfig(force: false) }
         }
     }
 
@@ -156,23 +166,50 @@ struct SetupWizardView: View {
         )
     }
 
-    private func seedDefaults() {
+    private func catalogDefaults() -> [String: String] {
         var next: [String: String] = [:]
         for section in sections {
             for f in section.fields {
                 next[f.key] = f.defaultValue ?? ""
             }
         }
-        let (code, existing) = Actions.runAsRoot("/bin/cat '\(MonitorPaths.config)'")
-        if code == 0 && existing.contains("=") {
-            let live = ConfigEnvWriter.parseValues(existing)
-            next = ConfigEnvWriter.overlayLiveValues(defaults: next, live: live)
+        return next
+    }
+
+    private func applyCatalogDefaultsIfNeeded() {
+        guard values.isEmpty else { return }
+        values = catalogDefaults()
+    }
+
+    /// Do not call osascript on the main thread — the admin dialog never finishes.
+    @MainActor
+    private func loadLiveConfig(force: Bool) async {
+        if loadedLiveConfig && !force { return }
+        if isLoadingLive { return }
+        isLoadingLive = true
+        defer { isLoadingLive = false }
+
+        let path = MonitorPaths.config
+        let fetched = await Task.detached(priority: .userInitiated) { () -> (Int32, String) in
+            if let text = try? String(contentsOfFile: path, encoding: .utf8), text.contains("=") {
+                return (0, text)
+            }
+            return Actions.runAsRoot("/bin/cat '\(path)'")
+        }.value
+
+        didAttemptLoad = true
+        if fetched.0 == 0 && fetched.1.contains("=") {
+            let live = ConfigEnvWriter.parseValues(fetched.1)
+            values = ConfigEnvWriter.overlayLiveValues(defaults: catalogDefaults(), live: live)
             loadedLiveConfig = true
+            errorMessage = nil
         } else {
             loadedLiveConfig = false
+            let detail = fetched.1.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !detail.isEmpty {
+                errorMessage = "Could not read config.env (\(fetched.0)): \(detail.prefix(160))"
+            }
         }
-        didAttemptLoad = true
-        values = next
     }
 
     @MainActor
