@@ -168,6 +168,32 @@
         "assets-car": "liquid-glass-v1"
       },
       "notes": "Gateway add-ons card, SPOKE_MONITOR_ENABLED, named gateway labels, signing by hash, skip wizards on configured installs."
+    },
+    {
+      "sequence": 14,
+      "version": "2.0.0",
+      "tag": "v2.0.0",
+      "folder": "14-v2.0.0",
+      "released": "2026-12-14",
+      "dataRevision": {
+        "wizard-fields": "public-v4-guided",
+        "app-icon": "liquid-glass-v1",
+        "assets-car": "liquid-glass-v1"
+      },
+      "notes": "Apple TV Tailscale failover companion in pkg; Gateway add-ons / site summary from 1.9.1."
+    },
+    {
+      "sequence": 15,
+      "version": "2.0.1",
+      "tag": "v2.0.1",
+      "folder": "15-v2.0.1",
+      "released": "2026-12-14",
+      "dataRevision": {
+        "wizard-fields": "public-v4-guided",
+        "app-icon": "liquid-glass-v1",
+        "assets-car": "liquid-glass-v1"
+      },
+      "notes": "Menubar Tailscale failover indicator (yellow / banner / Path row); display-only tv_failover in gateway_addons."
     }
   ]
 }

@@ -11,6 +11,15 @@ Bundled data: [`datasets/bundle-manifest.json`](../datasets/bundle-manifest.json
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-14
+
+### Added
+- Menubar indicator when Apple TVs are on Tailscale failover: yellow traffic light, Issues message, popover banner, Gateway add-ons Path row (`gateway_addons.tv_failover`). Display only — diagnosis and email unchanged.
+
+### Docs
+- [Release notes](../docs/release-notes/v2.0.1.md)
+- Usage guide: Apple TV failover advisory yellow behavior
+
 ## [2.0.0] - 2026-12-14
 
 ### Added

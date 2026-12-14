@@ -1,5 +1,13 @@
 # Changes log (operator)
 
+## 2026-12-14 — Public 2.0.1 (Tailscale failover menubar indicator)
+
+**What was done:** Patch release after 2.0.0: menubar shows yellow traffic light, Issues line, banner, and Gateway add-ons Path row when `failover.sh status` is `mode=tailscale`. Sam notes *It wasn't in 2.0*.
+
+**Files changed:** `monitor.sh`, `GatewayAddons.swift`, `StatusPresentation.swift`, `StatusContentView.swift`, tests, `docs/release-notes/v2.0.1.md`, changelog/docs.
+
+**Verified by:** `swift test`; `bash -n mac/payload/opt/tunnel-monitor/monitor.sh`; `bash scripts/check-sanitized.sh`; tag `v2.0.1` release workflow.
+
 ## 2026-12-14 — Public 2.0.0 (TV failover + Gateway add-ons)
 
 **What was done:** Major release bundling Apple TV Tailscale failover (`mac/tv-failover/` in the signed `.pkg` under `/opt/tunnel-monitor/tv-failover/`, setup wizard + Tailscale install chain) with Gateway add-ons / site summary from 1.9.1. Public README one-liners use clone/pkg paths only. Sam release notes *Not a backup line*; wiki page already live.
