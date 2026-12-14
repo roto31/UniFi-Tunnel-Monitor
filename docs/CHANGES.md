@@ -1,5 +1,13 @@
 # Changes log (operator)
 
+## 2026-12-14 — Public 2.0.2 (spoke WAN ping quote fix)
+
+**What was done:** Patch after 2.0.1 install showed yellow Home WAN with healthy tunnel; spoke ping targeted `'IP'` with literal quotes. Strip `'` in remote awk; Sam notes *The yellow was punctuation* (continuity from 2.0 / 2.0.1 / 1.9.1 card).
+
+**Files changed:** `monitor.sh`, `mac/tests/test-spoke-wanping-awk.sh`, `docs/release-notes/v2.0.2.md`, story assets, changelog/docs.
+
+**Verified by:** `bash mac/tests/test-spoke-wanping-awk.sh`; `bash -n`; `bash scripts/check-sanitized.sh`; tag `v2.0.2` release workflow.
+
 ## 2026-12-14 — Public 2.0.1 (Tailscale failover menubar indicator)
 
 **What was done:** Patch release after 2.0.0: menubar shows yellow traffic light, Issues line, banner, and Gateway add-ons Path row when `failover.sh status` is `mode=tailscale`. Sam notes *It wasn't in 2.0*.

@@ -194,6 +194,19 @@
         "assets-car": "liquid-glass-v1"
       },
       "notes": "Menubar Tailscale failover indicator (yellow / banner / Path row); display-only tv_failover in gateway_addons."
+    },
+    {
+      "sequence": 16,
+      "version": "2.0.2",
+      "tag": "v2.0.2",
+      "folder": "16-v2.0.2",
+      "released": "2026-12-14",
+      "dataRevision": {
+        "wizard-fields": "public-v4-guided",
+        "app-icon": "liquid-glass-v1",
+        "assets-car": "liquid-glass-v1"
+      },
+      "notes": "Fix spoke Home WAN ping false yellow when REMOTE_WAN_IP uses single quotes."
     }
   ]
 }

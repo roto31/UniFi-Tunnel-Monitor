@@ -2,7 +2,7 @@
 
 Guides for UniFi users replicating **two-sided VPN health monitoring**, **OpenVPN site-to-site** (when IPsec is blocked), and **WAN Guard** (dual-WAN DDNS protection).
 
-Current release **2.0.1**: menubar yellow indicator when Apple TVs are on Tailscale failover (display-only), on top of the 2.0.0 TV failover companion and 1.9.1 Gateway add-ons / site summary. Also 1.9.0 guided setup; No-IP updater from 1.8.0. See [setup](tunnel-monitor/03-setup-installation.md), [usage](tunnel-monitor/04-usage-guide.md), [wiki: TV failover](https://github.com/roto31/UniFi-Tunnel-Monitor/wiki/Apple-TV-Failover-with-Tailscale), and [wiki: No-IP](https://github.com/roto31/UniFi-Tunnel-Monitor/wiki/No-IP-Far-End-Updater).
+Current release **2.0.2**: fixes false yellow **Home WAN answers ping** when spoke `config.env` uses single-quoted IPs; includes 2.0.1 Tailscale menubar indicator, 2.0.0 TV failover companion, and 1.9.1 Gateway add-ons / site summary. Also 1.9.0 guided setup; No-IP updater from 1.8.0. See [setup](tunnel-monitor/03-setup-installation.md), [usage](tunnel-monitor/04-usage-guide.md), [wiki: TV failover](https://github.com/roto31/UniFi-Tunnel-Monitor/wiki/Apple-TV-Failover-with-Tailscale), and [wiki: No-IP](https://github.com/roto31/UniFi-Tunnel-Monitor/wiki/No-IP-Far-End-Updater).
 
 All examples use **placeholders**. Configure real values via [`PLACEHOLDERS.md`](../PLACEHOLDERS.md). Optional [No-IP far-end updater](../mac/noip-updater/README.md) (keys stay on your Mac).
 

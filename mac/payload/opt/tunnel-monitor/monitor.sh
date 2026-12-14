@@ -495,7 +495,7 @@ else echo POLICY=
 fi
 WAN=
 if [ -f /data/tunnel-monitor/config.env ]; then
-  TGT=$(awk -F= "/^REMOTE_WAN_IP=|^REMOTE_DDNS=/{gsub(/\"/,\"\"); print \$2}" /data/tunnel-monitor/config.env | grep -v "^REPLACE_WITH_" | grep -v "^$" | head -1)
+  TGT=$(awk -F= "/^REMOTE_WAN_IP=|^REMOTE_DDNS=/{gsub(/\"/,\"\"); gsub(/\\047/,\"\"); print \$2}" /data/tunnel-monitor/config.env | grep -v "^REPLACE_WITH_" | grep -v "^$" | head -1)
   if [ -n "$TGT" ]; then
     if ping -c 1 -W 2 "$TGT" >/dev/null 2>&1; then WAN=yes; else WAN=no; fi
   fi

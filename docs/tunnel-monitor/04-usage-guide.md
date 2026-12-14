@@ -61,7 +61,7 @@ One card. Headings come from `HUB_GATEWAY_LABEL` and `SPOKE_GATEWAY_LABEL`.
 | Row | Meaning |
 |-----|---------|
 | Hub tunnel monitor | Timer active or not, last `N:UP` / `N:DOWN` |
-| Home WAN answers ping | Spoke ping of hub WAN from spoke config — not a firewall-rule proof |
+| Home WAN answers ping | Spoke ping of hub WAN from spoke config (`REMOTE_WAN_IP` / `REMOTE_DDNS`; quotes stripped) — not a firewall-rule proof |
 | Spoke tunnel monitor | Timer active, last result, last run time |
 | Policy route check | Checker installed, last policy-state line (`SPOKE_POLICY_LABEL`) |
 | Apple TV failover | Path from `failover.sh status` on the spoke: normal (VPN) or Tailscale |

@@ -11,6 +11,14 @@ Bundled data: [`datasets/bundle-manifest.json`](../datasets/bundle-manifest.json
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-12-14
+
+### Fixed
+- Spoke **Home WAN answers ping** row: strip single-quoted `REMOTE_WAN_IP` / `REMOTE_DDNS` on the far gateway before ping (false yellow `no` when ICMP was fine).
+
+### Docs
+- [Release notes](../docs/release-notes/v2.0.2.md)
+
 ## [2.0.1] - 2026-12-14
 
 ### Added
