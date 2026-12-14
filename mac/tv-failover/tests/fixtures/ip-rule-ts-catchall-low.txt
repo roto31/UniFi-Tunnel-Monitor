@@ -1,0 +1,6 @@
+0:	from all lookup local
+5255:	from all to 100.64.0.0/10 lookup 52
+5200:	from all lookup 52
+5260:	not from 192.0.2.0/24 goto 5280
+5280:	from all nop
+32000:	from all lookup main

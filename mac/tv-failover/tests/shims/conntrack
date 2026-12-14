@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -u
+printf 'conntrack %s\n' "$*" >> "${SHIM_LOG:-/tmp/tvfo-shim.log}"
+if [[ "${SHIM_NO_CONNTRACK:-}" == "1" ]]; then
+  exit 127
+fi
+exit 0

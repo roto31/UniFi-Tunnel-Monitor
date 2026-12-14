@@ -1,0 +1,4 @@
+0:	from all lookup local
+5255:	from all to 100.64.0.0/10 lookup 52
+5270:	not from all fwmark 0x80000/0xff0000 lookup 52
+32000:	from all lookup main

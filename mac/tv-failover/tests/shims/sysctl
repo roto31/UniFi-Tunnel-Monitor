@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -u
+printf 'sysctl %s\n' "$*" >> "${SHIM_LOG:-/tmp/tvfo-shim.log}"
+KEYF="${SHIM_RP_FILTER_FILE:-/tmp/tvfo-rp-filter}"
+key="net.ipv4.conf.tailscale0.rp_filter"
+nflag=0
+if [[ "${1:-}" == "-n" ]]; then
+  nflag=1
+  shift
+fi
+if [[ "${1:-}" == "-w" ]]; then
+  shift
+  spec="${1:-}"
+  val="${spec#*=}"
+  printf '%s\n' "${val}" > "${KEYF}"
+  exit 0
+fi
+if [[ "${1:-}" == "${key}" ]]; then
+  val="$(cat "${KEYF}" 2>/dev/null || echo "${SHIM_RP_FILTER:-1}")"
+  if [[ "${nflag}" -eq 1 ]]; then
+    printf '%s\n' "${val}"
+  else
+    printf '%s = %s\n' "${key}" "${val}"
+  fi
+  exit 0
+fi
+exit 0

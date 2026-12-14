@@ -1,0 +1,4 @@
+default via 192.0.2.254 dev eth4 proto static
+default dev tun1 table 201
+192.0.2.0/24 dev br30 proto kernel scope link src 192.0.2.1
+198.51.100.1 dev tun1 proto kernel scope link src 198.51.100.2

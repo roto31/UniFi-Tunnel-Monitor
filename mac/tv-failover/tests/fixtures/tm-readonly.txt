@@ -1,0 +1,6 @@
+routes="$(ip route show table "${table}" 2>/dev/null || true)"
+done <<< "$(ip rule show 2>/dev/null || true)"
+pbr="$(iptables -t mangle -S UBIOS_PREROUTING_PBR 2>/dev/null)"
+ipset list foo
+ipset test foo 1.2.3.4
+# IPsec heal skipped when OpenVPN is in use

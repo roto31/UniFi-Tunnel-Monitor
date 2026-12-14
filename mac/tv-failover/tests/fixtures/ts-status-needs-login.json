@@ -1,0 +1,9 @@
+{
+  "BackendState": "NeedsLogin",
+  "Self": {
+    "HostName": "",
+    "DNSName": "",
+    "Online": false
+  },
+  "Peer": {}
+}

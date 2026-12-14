@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -u
+printf 'getent %s\n' "$*" >> "${SHIM_LOG:-/tmp/tvfo-shim.log}"
+if [[ -n "${SHIM_GETENT:-}" ]]; then
+  printf '%s\n' "${SHIM_GETENT}"
+  exit 0
+fi
+exit 1
