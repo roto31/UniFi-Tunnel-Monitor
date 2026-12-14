@@ -12,9 +12,10 @@ ul { padding-left: 18px; }
   <li><code>/Applications/Tunnel Monitor.app</code> — menu bar app</li>
   <li><code>/opt/tunnel-monitor/</code> — scripts, CLI, config, state, logs</li>
   <li><code>/opt/tunnel-monitor/noip-updater/</code> — optional far-end No-IP companion (run install by hand; keys stay in your home folder)</li>
+  <li><code>/opt/tunnel-monitor/tv-failover/</code> — optional Apple TV Tailscale failover (setup wizard; config stays local)</li>
   <li><code>/Library/LaunchDaemons/com.ruter.tunnel-monitor.plist</code> — 5-min health-check daemon</li>
   <li><code>/usr/local/bin/tunnel-check</code> — operator CLI symlink</li>
   <li>SwiftBar plugin (deployed to the current user's plugins folder if present)</li>
 </ul>
-<p>After install, open <strong>Tunnel Monitor</strong> from the menu bar to set the SMTP password and authorize the SSH key on the UDR7. Optional No-IP: <code>zsh /opt/tunnel-monitor/noip-updater/noip-mac.zsh install</code>.</p>
+<p>After install, open <strong>Tunnel Monitor</strong> from the menu bar to set the SMTP password and authorize the SSH key on your UniFi gateway. Optional No-IP: <code>zsh /opt/tunnel-monitor/noip-updater/noip-mac.zsh install</code>. Optional TV failover: <code>zsh /opt/tunnel-monitor/tv-failover/mac/tv-failover-setup.zsh</code>.</p>
 </body></html>

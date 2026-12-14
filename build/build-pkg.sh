@@ -8,6 +8,7 @@
 #   /Applications/Tunnel Monitor.app          ← built by build-app.sh
 #   /opt/tunnel-monitor/*                     ← from payload/opt/tunnel-monitor/
 #   /opt/tunnel-monitor/noip-updater/*        ← from mac/noip-updater/ (optional)
+#   /opt/tunnel-monitor/tv-failover/*         ← from mac/tv-failover/ (optional; no site.env)
 #   /Library/LaunchDaemons/com.ruter.tunnel-monitor.plist
 #   /Library/Application Support/Tunnel Monitor/
 #       payload/SwiftBar/tunnel-monitor.30s.sh   (deployed to user by postinstall)
@@ -159,6 +160,22 @@ if [[ -d "${NOIP_SRC}" ]]; then
     fi
 else
     yellow "WARN: mac/noip-updater missing — pkg will not include No-IP companion"
+fi
+
+# Optional Apple TV Tailscale failover companion (wizard + UDM scripts; no site.env)
+TVFO_SRC="${ROOT_DIR}/mac/tv-failover"
+if [[ -d "${TVFO_SRC}" ]]; then
+    mkdir -p "${STAGE_DIR}/opt/tunnel-monitor/tv-failover"
+    rsync -a \
+        --exclude 'config/site.env' \
+        --exclude 'config/site.env.*' \
+        --exclude '.DS_Store' \
+        "${TVFO_SRC}/" "${STAGE_DIR}/opt/tunnel-monitor/tv-failover/"
+    # Ensure scripts stay executable where expected
+    find "${STAGE_DIR}/opt/tunnel-monitor/tv-failover" \( -name '*.zsh' -o -name '*.sh' \) -type f -exec chmod 0755 {} +
+    green "Staged tv-failover companion under /opt/tunnel-monitor/tv-failover"
+else
+    yellow "WARN: mac/tv-failover missing — pkg will not include TV failover companion"
 fi
 
 # Guided-setup walkthrough lib (sourced by install.sh)

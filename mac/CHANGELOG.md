@@ -11,6 +11,16 @@ Bundled data: [`datasets/bundle-manifest.json`](../datasets/bundle-manifest.json
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-14
+
+### Added
+- Apple TV Tailscale failover companion (`mac/tv-failover/`, shipped under `/opt/tunnel-monitor/tv-failover/`): setup wizard, Tailscale install, route test, failover daemon, drills.
+- Includes 1.9.1 Gateway add-ons card and site summary headline (display-only).
+
+### Docs
+- [Release notes](../docs/release-notes/v2.0.0.md)
+- Wiki: [Apple TV failover with Tailscale](https://github.com/roto31/UniFi-Tunnel-Monitor/wiki/Apple-TV-Failover-with-Tailscale)
+
 ## [1.9.1] - 2026-12-13
 
 ### Added
