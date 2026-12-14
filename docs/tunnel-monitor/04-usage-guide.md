@@ -64,6 +64,9 @@ One card. Headings come from `HUB_GATEWAY_LABEL` and `SPOKE_GATEWAY_LABEL`.
 | Home WAN answers ping | Spoke ping of hub WAN from spoke config — not a firewall-rule proof |
 | Spoke tunnel monitor | Timer active, last result, last run time |
 | Policy route check | Checker installed, last policy-state line (`SPOKE_POLICY_LABEL`) |
+| Apple TV failover | Path from `failover.sh status` on the spoke: normal (VPN) or Tailscale |
+
+When mode is `tailscale`, the menubar turns **yellow**, Issues lists **Apple TVs on Tailscale failover**, and a banner reads **Tailscale failover active**. This is advisory only (display; does not change `diagnosis` or email). Status is read over spoke SSH — set `SPOKE_HOST` to a reachable address (LAN or Tailscale IP) so the row stays current during failover.
 
 Unreadable fields show **unknown**. Dedup logic is unchanged; this card is display only.
 

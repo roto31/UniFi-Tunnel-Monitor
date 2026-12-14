@@ -116,13 +116,58 @@ final class SnapshotDecodeTests: XCTestCase {
             "spoke": [
                 "tunnel_monitor": ["running": true, "last_result": "0:UP", "last_run_at": "n/a"],
                 "policy_route": ["installed": true, "last_result": "0:UP", "label": "Spoke policy route"]
+            ],
+            "tv_failover": [
+                "installed": true,
+                "mode": "normal",
+                "exit": NSNull(),
+                "guard": "ok"
             ]
         ]
         let data = try JSONSerialization.data(withJSONObject: object)
         let snapshot = try JSONDecoder().decode(Snapshot.self, from: data)
         XCTAssertEqual(snapshot.gateway_addons?.spoke_label, "Spoke gateway")
         XCTAssertEqual(snapshot.gateway_addons?.hub?.wan_ping?.answers, true)
+        XCTAssertEqual(snapshot.gateway_addons?.tv_failover?.mode, "normal")
+        XCTAssertEqual(snapshot.gateway_addons?.tv_failover?.guardStatus, "ok")
         XCTAssertEqual(snapshot.diagnosis, "HEALTHY")
+        XCTAssertEqual(StatusPresentation.from(snapshot: snapshot).trafficLight, .green)
+    }
+
+    func testTvFailoverPresentationAndTrafficLight() throws {
+        let active = GatewayAddonPresentation.tvFailover(
+            TvFailoverBlock(installed: true, mode: "tailscale", exit: "100.64.1.2", guardStatus: "ok")
+        )
+        XCTAssertTrue(active.text.contains("Tailscale"))
+        XCTAssertEqual(active.color, Color.yellow)
+        XCTAssertTrue(GatewayAddonPresentation.isTvFailoverActive(
+            TvFailoverBlock(installed: true, mode: "tailscale", exit: nil, guardStatus: "ok")
+        ))
+        let normal = GatewayAddonPresentation.tvFailover(
+            TvFailoverBlock(installed: true, mode: "normal", exit: nil, guardStatus: "ok")
+        )
+        XCTAssertEqual(normal.color, Color.green)
+        let missing = GatewayAddonPresentation.tvFailover(
+            TvFailoverBlock(installed: false, mode: nil, exit: nil, guardStatus: nil)
+        )
+        XCTAssertEqual(missing.text, "Not installed")
+
+        let raw = try fixtureData("state-1.4.0.json")
+        var object = try JSONSerialization.jsonObject(with: raw) as! [String: Any]
+        object["alert_state"] = "UP"
+        object["diagnosis"] = "HEALTHY"
+        object["failure_count"] = 0
+        object["advisories"] = [] as [String]
+        object["gateway_addons"] = [
+            "tv_failover": ["installed": true, "mode": "tailscale", "exit": "mini", "guard": "ok"]
+        ]
+        let snapshot = try JSONDecoder().decode(
+            Snapshot.self,
+            from: try JSONSerialization.data(withJSONObject: object)
+        )
+        let presentation = StatusPresentation.from(snapshot: snapshot)
+        XCTAssertEqual(presentation.trafficLight, .yellow)
+        XCTAssertTrue(presentation.issues.contains { $0.id == "tv_failover_tailscale" })
     }
 
     private func decodeFixture(_ name: String) throws -> Snapshot {
