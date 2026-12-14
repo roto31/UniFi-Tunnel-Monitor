@@ -34,6 +34,8 @@ struct StatusContentView: View {
     var body: some View {
         TMSectionContainer {
             statusHeader
+            tvFailoverBanner
+
             if !model.presentation.issues.isEmpty {
                 issuesSection
             }
@@ -213,6 +215,27 @@ struct StatusContentView: View {
     }
 
     @ViewBuilder
+    private var tvFailoverBanner: some View {
+        if let tvfo = model.snapshot?.gateway_addons?.tv_failover,
+           GatewayAddonPresentation.isTvFailoverActive(tvfo) {
+            let row = GatewayAddonPresentation.tvFailover(tvfo)
+            HStack(spacing: 8) {
+                Image(systemName: "antenna.radiowaves.left.and.right")
+                    .foregroundStyle(row.color)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Tailscale failover active")
+                        .font(.subheadline.weight(.semibold))
+                    Text(row.text)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+            }
+            .tmGlassCard(tint: .yellow)
+        }
+    }
+
+    @ViewBuilder
     private var gatewayAddonsSection: some View {
         if let snapshot = model.snapshot, let addons = snapshot.gateway_addons {
             let hubTitle = addons.hub_label?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
@@ -238,6 +261,7 @@ struct StatusContentView: View {
                 installed: addons.spoke?.policy_route?.installed,
                 lastResult: addons.spoke?.policy_route?.last_result
             )
+            let tvfo = GatewayAddonPresentation.tvFailover(addons.tv_failover)
             VStack(alignment: .leading, spacing: 8) {
                 Text("Gateway add-ons").font(.subheadline).bold()
                 addonGroup(title: hubTitle, rows: [
@@ -249,6 +273,9 @@ struct StatusContentView: View {
                     (addons.spoke?.policy_route?.label?.isEmpty == false
                         ? addons.spoke!.policy_route!.label!
                         : "Policy route check", policy)
+                ])
+                addonGroup(title: "Apple TV failover", rows: [
+                    ("Path", tvfo)
                 ])
             }
             .tmGlassCard()

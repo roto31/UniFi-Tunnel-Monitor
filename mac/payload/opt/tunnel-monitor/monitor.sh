@@ -411,11 +411,34 @@ read_gateway_addons() {
     SPOKE_TM_LAST=""
     SPOKE_POLICY_INSTALLED=""
     SPOKE_POLICY_RESULT=""
+    # Apple TV Tailscale failover (far-end /data/tv-failover); display only.
+    TVFO_INSTALLED=""
+    TVFO_MODE=""
+    TVFO_EXIT=""
+    TVFO_GUARD=""
 
     local router_host="${ROUTER_HOST:-${UDR7_HOST:-}}"
     local router_user="${ROUTER_USER:-${UDR7_USER:-root}}"
     local router_key="${ROUTER_KEY:-${UDR7_KEY:-${SCRIPT_DIR}/.ssh/id_ed25519}}"
     local hub_out spoke_out line key val
+    # Snippet appended to hub/spoke remotes: print TVFO_* from failover.sh status when present.
+    local tvfo_remote
+    tvfo_remote='if [ -x /data/tv-failover/failover.sh ]; then
+  st=$(/data/tv-failover/failover.sh status 2>/dev/null) || st=
+  echo TVFO_RAW=$st
+else
+  echo TVFO_RAW=
+fi'
+
+    parse_tvfo_raw() {
+        local raw="$1"
+        [[ -n "${raw}" ]] || return 0
+        TVFO_INSTALLED="true"
+        # status: mode=normal|tailscale exit=… guard=ok|missing
+        if [[ "${raw}" =~ mode=([a-z]+) ]]; then TVFO_MODE="${BASH_REMATCH[1]}"; fi
+        if [[ "${raw}" =~ exit=([^[:space:]]+) ]]; then TVFO_EXIT="${BASH_REMATCH[1]}"; fi
+        if [[ "${raw}" =~ guard=([a-z]+) ]]; then TVFO_GUARD="${BASH_REMATCH[1]}"; fi
+    }
 
     if [[ -n "${router_host}" && "${router_host}" != REPLACE_WITH_* && -f "${router_key}" ]]; then
         local hub_remote
@@ -426,7 +449,8 @@ fi
 if [ -f /data/tunnel-monitor/state ]; then echo STATE=$(tr -d "[:space:]" < /data/tunnel-monitor/state)
 else echo STATE=
 fi
-echo LAST=$(systemctl show -p InactiveExitTimestamp --value tunnel-monitor.service 2>/dev/null | tr -d "[:space:]")'
+echo LAST=$(systemctl show -p InactiveExitTimestamp --value tunnel-monitor.service 2>/dev/null | tr -d "[:space:]")
+'"${tvfo_remote}"
         if hub_out="$(ssh_monitor_batch "${router_key}" "${router_user}@${router_host}" "${hub_remote}")"; then
             while IFS= read -r line || [[ -n "${line}" ]]; do
                 key="${line%%=*}"
@@ -445,13 +469,19 @@ echo LAST=$(systemctl show -p InactiveExitTimestamp --value tunnel-monitor.servi
                             HUB_TM_LAST="${val}"
                         fi
                         ;;
+                    TVFO_RAW)
+                        # Hub may host failover in some topologies; spoke (below) overrides if present.
+                        parse_tvfo_raw "${val}"
+                        ;;
                 esac
             done <<< "${hub_out}"
         fi
     fi
 
-    if [[ "${OK_TUNNEL}" == "true" && -n "${SPOKE_HOST:-}" && "${SPOKE_HOST}" != REPLACE_WITH_* && -f "${SPOKE_KEY}" ]]; then
-        local spoke_remote
+    # Spoke (far-end) add-ons: prefer tunnel-up path; still try TVFO when tunnel is down
+    # so menubar can show "Apple TVs on Tailscale" during an active failover.
+    if [[ -n "${SPOKE_HOST:-}" && "${SPOKE_HOST}" != REPLACE_WITH_* && -f "${SPOKE_KEY}" ]]; then
+        local spoke_remote spoke_ok=0
         spoke_remote='if systemctl is-active --quiet tunnel-monitor.timer 2>/dev/null; then echo TIMER=active
 elif command -v systemctl >/dev/null 2>&1; then echo TIMER=inactive
 else echo TIMER=
@@ -470,8 +500,19 @@ if [ -f /data/tunnel-monitor/config.env ]; then
     if ping -c 1 -W 2 "$TGT" >/dev/null 2>&1; then WAN=yes; else WAN=no; fi
   fi
 fi
-echo WANPING=$WAN'
-        if spoke_out="$(ssh_monitor_batch "${SPOKE_KEY}" "${SPOKE_USER}@${SPOKE_HOST}" "${spoke_remote}")"; then
+echo WANPING=$WAN
+'"${tvfo_remote}"
+        if [[ "${OK_TUNNEL}" == "true" ]]; then
+            if spoke_out="$(ssh_monitor_batch "${SPOKE_KEY}" "${SPOKE_USER}@${SPOKE_HOST}" "${spoke_remote}")"; then
+                spoke_ok=1
+            fi
+        else
+            # Short attempt while VPN is down (e.g. reachability via Tailscale IP as SPOKE_HOST).
+            if spoke_out="$(ssh_monitor_batch "${SPOKE_KEY}" "${SPOKE_USER}@${SPOKE_HOST}" "${tvfo_remote}")"; then
+                spoke_ok=1
+            fi
+        fi
+        if [[ "${spoke_ok}" -eq 1 ]]; then
             while IFS= read -r line || [[ -n "${line}" ]]; do
                 key="${line%%=*}"
                 val="${line#*=}"
@@ -502,9 +543,20 @@ echo WANPING=$WAN'
                         elif [[ "${val}" == "no" ]]; then HUB_WAN_ANSWERS="false"
                         fi
                         ;;
+                    TVFO_RAW)
+                        # Spoke/far-end wins only when it reports a status line.
+                        if [[ -n "${val}" ]]; then
+                            TVFO_INSTALLED=""; TVFO_MODE=""; TVFO_EXIT=""; TVFO_GUARD=""
+                            parse_tvfo_raw "${val}"
+                        fi
+                        ;;
                 esac
             done <<< "${spoke_out}"
         fi
+    fi
+
+    if [[ -z "${TVFO_INSTALLED}" ]]; then
+        TVFO_INSTALLED="false"
     fi
 }
 
@@ -845,6 +897,10 @@ write_state() {
         --argjson spoke_pol_inst "$(json_tri_bool "${SPOKE_POLICY_INSTALLED}")" \
         --arg spoke_pol_result "${SPOKE_POLICY_RESULT:-}" \
         --arg spoke_pol_label "${SPOKE_POLICY_LABEL:-Spoke policy route}" \
+        --argjson tvfo_installed "$(json_tri_bool "${TVFO_INSTALLED}")" \
+        --arg tvfo_mode "${TVFO_MODE:-}" \
+        --arg tvfo_exit "${TVFO_EXIT:-}" \
+        --arg tvfo_guard "${TVFO_GUARD:-}" \
         --arg ss_home "${SITE_SUMMARY_HOME}" \
         --arg ss_remote "${SITE_SUMMARY_REMOTE}" \
         --arg ss_tunnel "${SITE_SUMMARY_TUNNEL}" \
@@ -914,6 +970,12 @@ write_state() {
                         last_result: (if $spoke_pol_result == "" then null else $spoke_pol_result end),
                         label: $spoke_pol_label
                     }
+                },
+                tv_failover: {
+                    installed: $tvfo_installed,
+                    mode: (if $tvfo_mode == "" then null else $tvfo_mode end),
+                    exit: (if $tvfo_exit == "" or $tvfo_exit == "-" then null else $tvfo_exit end),
+                    guard: (if $tvfo_guard == "" then null else $tvfo_guard end)
                 }
             }
         }' > "${tmp}" 2>/dev/null; then

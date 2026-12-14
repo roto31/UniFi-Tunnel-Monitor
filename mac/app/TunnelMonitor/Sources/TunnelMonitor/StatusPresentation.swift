@@ -79,6 +79,10 @@ struct StatusPresentation: Equatable {
         if snapshot.alert_state == "DOWN" {
             return .red
         }
+        // Active TV failover is an advisory yellow even when the rest looks HEALTHY.
+        if GatewayAddonPresentation.isTvFailoverActive(snapshot.gateway_addons?.tv_failover) {
+            return .yellow
+        }
         if snapshot.diagnosis == "HEALTHY" && snapshot.failure_count == 0 {
             if !snapshot.advisories.isEmpty {
                 return .yellow
@@ -140,6 +144,17 @@ struct StatusPresentation: Equatable {
         }
 
         list.append(contentsOf: advisoryIssues(snapshot))
+
+        if GatewayAddonPresentation.isTvFailoverActive(snapshot.gateway_addons?.tv_failover) {
+            let exit = snapshot.gateway_addons?.tv_failover?.exit
+            let msg: String
+            if let exit, !exit.isEmpty, exit != "-" {
+                msg = "Apple TVs on Tailscale failover via \(exit)"
+            } else {
+                msg = "Apple TVs on Tailscale failover"
+            }
+            list.append(StatusIssue(id: "tv_failover_tailscale", message: msg, severity: .yellow))
+        }
 
         if snapshot.failure_count > 0 && snapshot.alert_state == "UP" {
             list.append(StatusIssue(
