@@ -1,0 +1,13 @@
+[Unit]
+Description=TV failover ip rule guard (before Tailscale)
+DefaultDependencies=no
+Before=tailscaled.service
+After=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/data/tv-failover/guard.sh up
+
+[Install]
+WantedBy=multi-user.target

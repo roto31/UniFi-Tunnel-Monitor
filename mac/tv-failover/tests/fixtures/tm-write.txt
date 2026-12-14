@@ -1,0 +1,3 @@
+ip rule add pref 5199 from 192.0.2.0/24 lookup 52
+iptables -t nat -A POSTROUTING -s 192.0.2.0/24 -o tailscale0 -j MASQUERADE
+tailscale set --exit-node=foo

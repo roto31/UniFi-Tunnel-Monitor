@@ -1,0 +1,15 @@
+[Unit]
+Description=TV failover daemon (VLAN 30 home ISP outage → Tailscale)
+After=tailscaled.service tv-failover-guard.service
+Requires=tv-failover-guard.service
+Wants=tailscaled.service
+
+[Service]
+Type=simple
+ExecStartPre=/data/tv-failover/failover.sh force-normal
+ExecStart=/data/tv-failover/failover.sh run
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -u
+printf 'systemctl %s\n' "$*" >> "${SHIM_LOG:-/tmp/tvfo-shim.log}"
+exit 0

@@ -1,0 +1,16 @@
+0:	from all lookup local
+5255:	from all to 100.64.0.0/10 lookup 52
+5260:	not from 192.0.2.0/24 goto 5280
+5270:	not from all fwmark 0x80000/0xff0000 lookup 52
+5280:	from all nop
+32000:	from all lookup main
+32500:	from all to 203.0.113.50 lookup 201.eth4
+32501:	from all iif eth4 goto 32503
+32502:	from all fwmark 0x21940000/0x3ffe0000 lookup 201.eth4
+32503:	from all iif tun1 goto 32505
+32504:	from all fwmark 0x21660000/0x3ffe0000 lookup 178.tun1
+32505:	from 203.0.113.42 lookup 201.eth4
+32506:	from 198.51.100.2 lookup 178.tun1
+32765:	from all fwmark 0x10000/0x10000 lookup 251.blackhole
+32766:	from all lookup 201.eth4
+32767:	from all lookup default

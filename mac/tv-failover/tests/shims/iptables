@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+set -u
+printf 'iptables %s\n' "$*" >> "${SHIM_LOG:-/tmp/tvfo-shim.log}"
+STORE="${SHIM_IPTABLES:-/tmp/tvfo-iptables}"
+touch "${STORE}"
+
+table=filter
+check=0
+ins=0
+add=0
+del=0
+list=0
+chain=""
+pos=""
+rest=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -t) table="$2"; shift 2 ;;
+    -C) check=1; chain="$2"; shift 2 ;;
+    -I) ins=1; chain="$2"; shift 2
+        if [[ "${1:-}" =~ ^[0-9]+$ ]]; then pos="$1"; shift; fi
+        ;;
+    -A) add=1; chain="$2"; shift 2 ;;
+    -D) del=1; chain="$2"; shift 2
+        if [[ "${1:-}" =~ ^[0-9]+$ ]]; then shift; fi
+        ;;
+    -S) list=1; shift
+        if [[ $# -gt 0 && "$1" != -* ]]; then chain="$1"; shift; fi
+        ;;
+    -n) shift ;;
+    -v) shift ;;
+    -L) list=1; shift ;;
+    *) rest+=("$1"); shift ;;
+  esac
+done
+spec="${rest[*]}"
+
+if [[ "${list}" -eq 1 ]]; then
+  while IFS= read -r row || [[ -n "${row}" ]]; do
+    [[ -n "${row}" ]] || continue
+    t="${row%%|*}"
+    r="${row#*|}"
+    [[ "${t}" == "${table}" ]] || continue
+    printf -- '-A %s\n' "${r}"
+  done < "${STORE}"
+  exit 0
+fi
+
+if [[ "${check}" -eq 1 ]]; then
+  grep -qxF "${table}|${chain} ${spec}" "${STORE}" 2>/dev/null && exit 0
+  exit 1
+fi
+
+if [[ "${ins}" -eq 1 || "${add}" -eq 1 ]]; then
+  if grep -qxF "${table}|${chain} ${spec}" "${STORE}" 2>/dev/null; then
+    exit 0
+  fi
+  printf '%s|%s %s\n' "${table}" "${chain}" "${spec}" >> "${STORE}"
+  exit 0
+fi
+
+if [[ "${del}" -eq 1 ]]; then
+  tmp="$(mktemp)"
+  grep -vxF "${table}|${chain} ${spec}" "${STORE}" > "${tmp}" || true
+  mv "${tmp}" "${STORE}"
+  exit 0
+fi
+exit 0

@@ -1,0 +1,2 @@
+dhcp-option=br30,6,192.0.2.1
+dhcp-option=br0,6,192.0.2.10

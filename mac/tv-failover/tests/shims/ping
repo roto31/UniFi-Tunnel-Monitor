@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -u
+printf 'ping %s\n' "$*" >> "${SHIM_LOG:-/tmp/tvfo-shim.log}"
+target=""
+for a in "$@"; do
+  case "$a" in
+    -*) ;;
+    *) target="$a" ;;
+  esac
+done
+key="SHIM_PING_${target}"
+key="${key//./_}"
+eval "rc=\${${key}:-0}"
+exit "${rc}"

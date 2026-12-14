@@ -1,0 +1,19 @@
+{
+  "BackendState": "Running",
+  "Peer": {
+    "n1": {
+      "HostName": "exit-primary",
+      "DNSName": "exit-primary.tailnet.ts.net.",
+      "TailscaleIPs": ["203.0.113.10"],
+      "Online": false,
+      "ExitNodeOption": true
+    },
+    "n2": {
+      "HostName": "exit-secondary",
+      "DNSName": "exit-secondary.tailnet.ts.net.",
+      "TailscaleIPs": ["203.0.113.11"],
+      "Online": true,
+      "ExitNodeOption": true
+    }
+  }
+}

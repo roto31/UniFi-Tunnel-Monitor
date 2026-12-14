@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -u
+printf 'tailscale %s\n' "$*" >> "${SHIM_LOG:-/tmp/tvfo-shim.log}"
+if [[ "${1:-}" == "status" && "${2:-}" == "--json" ]]; then
+  cat "${SHIM_TS_STATUS:-/dev/null}"
+  exit 0
+fi
+if [[ "${1:-}" == "ping" ]]; then
+  target=""
+  for a in "$@"; do
+    case "$a" in
+      -*|ping) ;;
+      *) target="$a" ;;
+    esac
+  done
+  key="SHIM_TS_PING_${target//./_}"
+  eval "rc=\${${key}:-\${SHIM_TS_PING:-0}}"
+  if [[ "${rc}" -eq 0 ]]; then
+    printf 'pong from %s via DERP\n' "${target}"
+    printf '  in 12.3 ms\n'
+  else
+    printf 'timeout waiting for ping from %s\n' "${target}" >&2
+  fi
+  exit "${rc}"
+fi
+if [[ "${1:-}" == "ip" && "${2:-}" == "-4" ]]; then
+  echo "${SHIM_TS_IP:-203.0.113.9}"
+  exit 0
+fi
+exit 0

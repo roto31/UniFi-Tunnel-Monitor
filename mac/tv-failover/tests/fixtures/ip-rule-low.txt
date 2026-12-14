@@ -1,0 +1,3 @@
+0:	from all lookup local
+4000:	from 192.0.2.0/24 lookup 201
+32766:	from all lookup main

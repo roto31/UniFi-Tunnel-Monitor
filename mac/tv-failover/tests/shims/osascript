@@ -1,0 +1,26 @@
+#!/bin/zsh
+# Test shim for dialogs.zsh. Modes via TVFO_TEST_OSA_MODE:
+#   ok      — print Yes (ask_yes) / OK text; exit 0
+#   cancel  — stderr User canceled (-128); exit 1
+#   error   — stderr syntax error (no -128); exit 1
+# Optional TVFO_TEST_OSA_OUT overrides stdout on ok.
+emulate -L zsh
+mode="${TVFO_TEST_OSA_MODE:-ok}"
+case "${mode}" in
+  ok)
+    print -r -- "${TVFO_TEST_OSA_OUT:-Yes}"
+    exit 0
+    ;;
+  cancel)
+    print -r -- 'execution error: User canceled. (-128)' >&2
+    exit 1
+    ;;
+  error)
+    print -r -- 'syntax error: Expected end of line but found identifier.' >&2
+    exit 1
+    ;;
+  *)
+    print -r -- "unknown TVFO_TEST_OSA_MODE=${mode}" >&2
+    exit 2
+    ;;
+esac

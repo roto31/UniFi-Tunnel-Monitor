@@ -1,0 +1,10 @@
+{
+  "BackendState": "Running",
+  "Self": {
+    "HostName": "her-udm",
+    "DNSName": "her-udm.tailnet.ts.net.",
+    "TailscaleIPs": ["203.0.113.9"],
+    "Online": true
+  },
+  "Peer": {}
+}

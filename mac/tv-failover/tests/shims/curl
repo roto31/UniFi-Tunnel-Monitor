@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -u
+printf 'curl %s\n' "$*" >> "${SHIM_LOG:-/tmp/tvfo-shim.log}"
+via=0
+for a in "$@"; do
+  if [[ "$a" == "--interface" ]]; then
+    via=1
+  fi
+done
+if [[ "${via}" -eq 1 ]]; then
+  echo "${SHIM_CURL_VIA:-${SHIM_CURL_BODY:-203.0.113.10}}"
+  exit "${SHIM_CURL_VIA_RC:-${SHIM_CURL_RC:-0}}"
+fi
+echo "${SHIM_CURL_BODY:-203.0.113.80}"
+exit "${SHIM_CURL_RC:-0}"
