@@ -1,5 +1,15 @@
 # Changes log (operator)
 
+## 2026-12-14 — Public 2.0.0 (TV failover + Gateway add-ons)
+
+**What was done:** Major release bundling Apple TV Tailscale failover (`mac/tv-failover/` in the signed `.pkg` under `/opt/tunnel-monitor/tv-failover/`, setup wizard + Tailscale install chain) with Gateway add-ons / site summary from 1.9.1. Public README one-liners use clone/pkg paths only. Sam release notes *Not a backup line*; wiki page already live.
+
+**Files changed:** `build/build-pkg.sh`, `build/Resources/welcome.html`, `mac/tv-failover/README.md`, `docs/release-notes/v2.0.0.md`, `mac/CHANGELOG.md`, `docs/README.md`, `docs/CHANGES.md`.
+
+**Verified by:** `bash scripts/check-sanitized.sh`; release tag `v2.0.0` workflow (signed + notarized pkg on M4 runner).
+
+**Rollback:** Reinstall `Tunnel-Monitor-1.9.0.pkg` (or prior). Optional: remove `/opt/tunnel-monitor/tv-failover/`.
+
 ## 2026-12-13 — Public 1.9.1 build 19103 (site summary)
 
 **What was done:** Site summary (Home / Remote / VPN + headline) from raw checks so remote outages are not labeled "Tunnel DOWN". Optional `site_summary` in `state.json`. Spoke Gateway add-ons show unknown when the tunnel is down. Display only.
